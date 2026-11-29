@@ -1,8 +1,6 @@
 <div align="center">
 
-# 🚀 Autonomous-Founders
-
-### Bilişim ve Deep-Tech Girişimciliği Müfredatı
+<img src="assets/banner.svg" alt="Autonomous-Founders: Bilişim ve Deep-Tech Girişimciliği Müfredatı" width="100%">
 
 **Kod yazan değil, ekosistem tasarlayan kurucular için 0'dan 1'e Eğitim ve İcra rehberi.**
 
@@ -22,6 +20,39 @@
 
 Bu repo, teknoloji dünyasındaki "ChatGPT'ye arayüz giydirip zengin olma" sanrısından kurtulmak isteyen, donanıma, yapay zekaya ve gerçek B2B (Business-to-Business) operasyonlarına odaklanan "Alaylı" ve "Deep-Tech" girişimcileri için hazırlanmış 0'dan 1'e **Eğitim ve İcra (Execution) Müfredatıdır**.
 
+<a id="hizli-baslangic"></a>
+## ⚡ 60 Saniyede Başla
+
+```bash
+git clone https://github.com/bahattinyunus/Autonomous-Founders.git
+cd Autonomous-Founders
+python scripts/opportunity_scanner.py      # hangi fırsat PoC'ye değer?
+python projects/q-optimize/optimizer.py    # bir "öncesi / sonrası" raporu üret
+```
+
+Kurulum yok, `pip install` yok: Python 3.10+ yeterli. Sonra [Bölüm 1](#bolum-1)'den okumaya başla.
+
+## 🎯 Bu Repo Kimin İçin?
+
+| ✅ Senin içinse | ❌ Senin için değilse |
+| :--- | :--- |
+| Kod yazabiliyor ama "neyi, kime satacağım?" sorusunda takılıyorsan | Hafta sonunda zengin edecek bir "prompt paketi" arıyorsan |
+| Fabrikaya, şantiyeye, sistem odasına girmekten çekinmiyorsan | Müşteriyle hiç konuşmadan ürün çıkarmak istiyorsan |
+| Donanım, ağ ve model optimizasyonuyla uğraşmayı seviyorsan | Tek planın başka birinin API'sine arayüz giydirmekse |
+| Yatırımcı sunumundan önce ilk faturayı kesmek istiyorsan | Önce yatırım, sonra problem arıyorsan |
+
+### API Wrapper mı, Otonom Kurucu mu?
+
+| | API Wrapper girişimi | Otonom kurucu |
+| :--- | :--- | :--- |
+| **Başlangıç noktası** | Yeni çıkan model | Sahadaki ölçülebilir acı |
+| **Değerin kaynağı** | Başkasının API'si | Kendi mimarin, verin ve saha bilgin |
+| **Savunulabilirlik** | Sağlayıcının bir sonraki güncellemesine kadar | Entegrasyon, donanım ve müşteri ilişkisi |
+| **Veri** | Üçüncü tarafa gider | Müşterinin tesisinde kalır |
+| **İlk kanıt** | Demo videosu | Müşteri sahasında "öncesi / sonrası" tablosu |
+| **Finansman** | Yatırım turu beklentisi | Müşteri faturası |
+
+
 ## 📑 İçindekiler
 
 | # | Bölüm | Ne öğrenirsin? | Repodaki karşılığı |
@@ -32,7 +63,7 @@ Bu repo, teknoloji dünyasındaki "ChatGPT'ye arayüz giydirip zengin olma" sanr
 | 4 | [Uygulamalı Deep-Tech Projeleri](#bolum-4) | Çalışan üç referans proje | [`projects/`](projects) |
 | 5 | [Otonom Kurucu Kütüphanesi](#bolum-5) | Okuma rotası | — |
 
-Ayrıca: [Kurucu Maksimleri](#maksimler) · [Repo Yapısı](#repo-yapisi) · [Yol Haritası](#yol-haritasi) · [SSS](#sss) · [Katkı](#katki)
+Ayrıca: [60 Saniyede Başla](#hizli-baslangic) · [Kurucu Maksimleri](#maksimler) · [Sözlük](#sozluk) · [Repo Yapısı](#repo-yapisi) · [Yol Haritası](#yol-haritasi) · [SSS](#sss) · [Katkı](#katki)
 
 ## 🗺 0'dan 1'e Yolculuk
 
@@ -134,6 +165,32 @@ flowchart TB
 | **Maliyet modeli** | Veriyle büyüyen aylık fatura | Bir kerelik donanım |
 | **Zorluk** | Kolay başlangıç | Model optimizasyonu ve saha kurulumu gerekir |
 
+### 2.3. MVP Kontrol Listesi
+
+Sahaya çıkmadan önce kendine sor:
+
+- [ ] Çözdüğüm problemi **tek cümleyle** ve müşterinin kelimeleriyle anlatabiliyor muyum?
+- [ ] Başarıyı gösterecek **tek bir sayı** belirledim mi? (duruş süresi, kWh, yanlış alarm sayısı...)
+- [ ] O sayının **bugünkü değerini** biliyor muyum? ("Öncesi" yoksa "sonrası" da yoktur.)
+- [ ] Sistem **internet kesilince** de çalışıyor mu?
+- [ ] Ham veri **tesisin dışına çıkmadan** çalışabiliyor mu?
+- [ ] Kurulum **bir günde** bitiyor mu?
+- [ ] Çıkardığım her özellik, o tek sayıyı iyileştiriyor mu? İyileştirmiyorsa **sil**.
+
+### 2.4. Referans Teknoloji Yığını
+
+Müfredatın hedeflediği yığın ([`requirements.txt`](requirements.txt)). Referans implementasyonlar bunların hiçbirini gerektirmez; saha sürümüne geçerken devreye girerler.
+
+| Katman | Araçlar | Nerede kullanılır? |
+| :--- | :--- | :--- |
+| **Görüntü işleme** | Ultralytics YOLO, OpenCV, TensorRT | Edge-Sentinel kamera modu |
+| **Yerel LLM** | Ollama, Llama / Mistral ailesi, Transformers, LangChain | Siber-Akıncı bulgu özeti |
+| **Pekiştirmeli öğrenme** | Gymnasium, Stable-Baselines3 | Q-Optimize'ın PPO/DQN sürümü |
+| **Uç donanım** | NVIDIA Jetson, Raspberry Pi, Coral TPU | Yerel çıkarım |
+| **Dağıtım** | Docker, Ubuntu | Air-gapped kurulum |
+| **Kalite** | pytest, ruff, GitHub Actions | Bu repodaki CI |
+
+
 📎 Ayrıntı: [Epistemik Teknoloji Felsefesi Manifestosu](manifesto/manifesto.md)
 
 ---
@@ -182,6 +239,40 @@ Maliyet tasarrufu: %15.0
 | | 11 | Bootstrapping ve finansal otonomi |
 | | 12 | Ekosistem inşası |
 
+### 3.5. B2B Satış Hunisi
+
+```mermaid
+flowchart TD
+    A["Saha ziyareti<br/>acıyı yerinde gör"] --> B["Ölçüm<br/>'öncesi' değerini kaydet"]
+    B --> C["Ücretsiz PoC<br/>1-2 hafta, kendi donanımınla"]
+    C --> D{"Sayı iyileşti mi?"}
+    D -- Evet --> E["Öncesi / Sonrası raporu<br/>karar vericiye sun"]
+    D -- Hayır --> F["Pivot et veya bırak"]
+    F --> A
+    E --> G["Ücretli pilot<br/>küçük bütçe, net kapsam"]
+    G --> H["İlk fatura 🧾"]
+    H --> I["Referans müşteri<br/>bir sonraki satışın anahtarı"]
+```
+
+### 3.6. PoC Kontrol Listesi
+
+| Aşama | Yapılacaklar |
+| :--- | :--- |
+| **Öncesi** | Başarı metriğini ve hedefini müşteriyle **yazılı** olarak belirle · "Öncesi" verisini topla · Süreyi ve kapsamı sınırla · Sahadaki sorumlu kişiyi netleştir |
+| **Sırası** | Sistemi kendi donanımınla kur, müşterinin altyapısına yük olma · Her gün veriyi kaydet · Sorunları gizleme, not al · Operatörlerle konuş, sadece yöneticiyle değil |
+| **Sonrası** | Tek sayfalık "Öncesi / Sonrası" raporu hazırla · Tasarrufu müşterinin para birimiyle ifade et · Pilot teklifini aynı toplantıda sun · Olumsuz sonucu da dürüstçe raporla |
+
+### 3.7. Saha Görüşmesinde Sorulacak Sorular
+
+1. "Bu sorun en son ne zaman yaşandı ve size neye mal oldu?"
+2. "Bugün bunu nasıl çözüyorsunuz? Kim, ne kadar zaman harcıyor?"
+3. "Daha önce bir çözüm denediniz mi? Neden işe yaramadı?"
+4. "Bu sorun çözülse hangi sayı değişir ve o sayıya kim bakıyor?"
+5. "Verinizin tesis dışına çıkmasında bir kısıt var mı?"
+6. "Bu iş için bütçe kararını kim veriyor?"
+
+> Dikkat: Hiçbirinde "yapay zeka" kelimesi geçmiyor.
+
 📎 Ayrıntı: [12 Haftalık Girişimcilik Müfredatı](guides/entrepreneurship-curriculum.md)
 
 ---
@@ -194,6 +285,25 @@ Aşağıdaki projeler, basit "API Wrapper" konseptlerinden sıyrılmış, C/C++,
 1. **[Edge-Sentinel](projects/edge-sentinel) (Otonom İş Güvenliği):** Kameralardan gelen görüntüyü buluta atmadan, uç cihazlarda (Jetson) yerel olarak işleyip baret takmama veya tehlikeli bölge ihlalini milisaniyeler içinde tespit eden kapalı devre sistem.
 2. **[Siber-Akıncı](projects/siber-akinci) (Otonom SOC Ajanı):** Şirketlerin siber güvenlik loglarını (SIEM) yerel ağda (Local LLM) inceleyerek, "yanlış alarmları" (false-positive) eleyen ve sadece gerçek tehditleri güvenlik ekiplerine raporlayan otonom siber savunma ajanı.
 3. **[Q-Optimize](projects/q-optimize) (Enerji Tahsis Motoru):** Büyük veri merkezleri veya üretim hatlarında IoT sensörlerinden anlık veri alıp, Pekiştirmeli Öğrenme (Reinforcement Learning) ile hangi sunucunun uyku moduna geçeceğini otonom hesaplayan enerji optimizasyon yazılımı.
+
+<p align="center">
+  <a href="projects/edge-sentinel"><img src="assets/edge-sentinel.svg" alt="Edge-Sentinel: Otonom İş Güvenliği Ağı" width="100%"></a>
+  <a href="projects/siber-akinci"><img src="assets/siber-akinci.svg" alt="Siber-Akıncı: Otonom Tehdit İstihbarat Ajanı" width="100%"></a>
+  <a href="projects/q-optimize"><img src="assets/q-optimize.svg" alt="Q-Optimize: Otonom Enerji Tahsis Motoru" width="100%"></a>
+</p>
+
+### Girişim Kartları
+
+Her proje bir kod örneğinden önce bir **iş hipotezidir**. Sahada doğrulanana kadar hipotez olarak kalır.
+
+| | 🦺 Edge-Sentinel | 🛡 Siber-Akıncı | ⚡ Q-Optimize |
+| :--- | :--- | :--- | :--- |
+| **Acı** | İş kazaları ve duruş maliyeti; manuel denetim yetişmiyor | Analistler yanlış alarmlar içinde boğuluyor | Yük düşükken de tam güçte çalışan sunucular |
+| **Hedef müşteri (hipotez)** | Üretim tesisleri, şantiyeler | Logunu dışarı çıkaramayan kurumlar | Veri merkezleri, üretim hatları |
+| **Neden edge / yerel?** | Milisaniyelik tepki, görüntü tesisten çıkamaz | Loglar kurum dışına çıkamaz | Karar anlık yük verisine bağlı |
+| **Kanıt metriği** | Tespit edilen ihlal sayısı, tepki süresi | İncelenen satır başına gerçek bulgu | Maliyet ve kWh: öncesi / sonrası |
+| **MVP kapsamı** | Baret + yasak bölge, tek kamera | SSH + web logu, kural tabanlı tespit | Tek küme, tarife + yük ile uyku planı |
+| **Bilinçli olarak dışarıda** | Yüz tanıma, bulut paneli | Otomatik müdahale, SIEM yerine geçme | Donanım kontrolü, gerçek zamanlı piyasa |
 
 ### Mimari: Üç Proje, Tek Desen
 
@@ -349,6 +459,7 @@ Autonomous-Founders/
 ├── guides/
 │   ├── entrepreneurship-curriculum.md   # 12 haftalık program
 │   └── opportunity-scanning.md          # Fırsat tarama rehberi
+├── assets/                        # Banner ve proje görselleri (SVG)
 ├── scripts/
 │   ├── opportunity_scanner.py     # Ağırlıklı fırsat puanlama
 │   └── opportunities.json         # Örnek saha gözlemleri
@@ -378,6 +489,33 @@ Autonomous-Founders/
 - [ ] Gerçek bir sahadan PoC vaka çalışması
 
 ---
+
+<a id="sozluk"></a>
+## 📖 Sözlük
+
+| Terim | Anlamı |
+| :--- | :--- |
+| **Air-gapped** | İnternete veya dış ağlara bağlı olmadan çalışan sistem. |
+| **Alaylı** | Diplomayla değil, sahada yaparak öğrenen geliştirici. |
+| **B2B / B2C** | Kurumdan kuruma / kurumdan son kullanıcıya satış. |
+| **Bootstrapping** | Yatırım almadan, müşteri geliriyle büyüme. |
+| **CAC** | Müşteri edinme maliyeti (Customer Acquisition Cost). |
+| **Deep-Tech** | Değeri arayüzden değil, mühendislik ve bilimsel derinlikten gelen teknoloji. |
+| **Edge / Uç** | Verinin doğduğu yerdeki cihaz; karar orada verilir. |
+| **False-positive** | Gerçekte tehdit olmayan olay için üretilen yanlış alarm. |
+| **KKD** | Kişisel koruyucu donanım (baret, yelek...). |
+| **KVKK / GDPR** | Kişisel verilerin korunmasına dair Türkiye ve AB mevzuatı. |
+| **MVP** | Müşterinin sorununu çözen, çalışan en küçük ürün. |
+| **OODA** | Gözlemle, konumlan, karar ver, harekete geç döngüsü. |
+| **PoC** | Kavram kanıtı; fikrin müşteri sahasında kısa süreli denemesi. |
+| **RL** | Pekiştirmeli öğrenme; ajanın ödül sinyaliyle politika öğrenmesi. |
+| **ROI** | Yatırımın geri dönüşü. |
+| **SIEM / SOC** | Güvenlik olay yönetim sistemi / güvenlik operasyon merkezi. |
+| **SLA** | Hizmet seviyesi taahhüdü; Q-Optimize'da "karşılanamayan yük" bunu ölçer. |
+| **Ölüm Vadisi** | Ürün var ama henüz gelir yokken girişimlerin çoğunun battığı dönem. |
+
+---
+
 
 <a id="sss"></a>
 ## ❓ Sık Sorulan Sorular

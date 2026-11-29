@@ -1,3 +1,5 @@
+<img src="../../assets/siber-akinci.svg" alt="Siber-Akıncı" width="100%">
+
 # Siber-Akıncı: Otonom Tehdit İstihbarat Ajanı
 
 ## Proje Vizyonu

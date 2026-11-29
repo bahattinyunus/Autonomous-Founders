@@ -1,3 +1,5 @@
+<img src="../../assets/q-optimize.svg" alt="Q-Optimize" width="100%">
+
 # Q-Optimize: Otonom Enerji Tahsis Motoru
 
 ## Proje Vizyonu
