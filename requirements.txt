@@ -1,0 +1,27 @@
+# Core
+numpy>=1.24.0
+pandas>=2.0.0
+tqdm
+
+# Computer Vision (Edge-Sentinel)
+opencv-python>=4.8.0
+ultralytics>=8.0.0  # For YOLOv8/v10
+torch>=2.0.0
+torchvision
+
+# LLM & NLP (Siber-Akıncı)
+transformers>=4.30.0
+langchain>=0.1.0
+huggingface_hub
+python-dotenv
+bitsandbytes  # For quantization if running locally
+
+# Optimization & RL (Q-Optimize)
+gymnasium>=0.28.0
+stable-baselines3>=2.0.0
+scikit-learn
+
+# Deployment & Utils
+docker
+pyyaml
+requests
