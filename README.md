@@ -1,15 +1,55 @@
-# 🚀 Autonomous-Founders: Bilişim ve Deep-Tech Girişimciliği Müfredatı
+<div align="center">
+
+# 🚀 Autonomous-Founders
+
+### Bilişim ve Deep-Tech Girişimciliği Müfredatı
+
+**Kod yazan değil, ekosistem tasarlayan kurucular için 0'dan 1'e Eğitim ve İcra rehberi.**
 
 [![CI](https://github.com/bahattinyunus/Autonomous-Founders/actions/workflows/ci.yml/badge.svg)](https://github.com/bahattinyunus/Autonomous-Founders/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Bağımlılık](https://img.shields.io/badge/Ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-sadece%20stdlib-success.svg)](#projeleri-calistirma)
+[![Odak](https://img.shields.io/badge/Odak-Deep--Tech%20%7C%20Edge--AI%20%7C%20B2B-red.svg)](#bolum-4)
+[![PRs Welcome](https://img.shields.io/badge/PR-bekleniyor-brightgreen.svg)](#katki)
+[![Stars](https://img.shields.io/github/stars/bahattinyunus/Autonomous-Founders?style=social)](https://github.com/bahattinyunus/Autonomous-Founders/stargazers)
+
+[Zihniyet](#bolum-1) · [Mimari](#bolum-2) · [Satış](#bolum-3) · [Projeler](#bolum-4) · [Okuma Rotası](#bolum-5) · [Manifesto](manifesto/manifesto.md)
+
+</div>
 
 > "Girişimcilik, kalabalıkların gittiği yöne doğru koşmak değil; sistemin çöktüğü yeri bulup oraya yeni bir mimari inşa etmektir. Bir yazılımcı kod yazar, bir otonom kurucu ise ekosistem tasarlar."
 
 Bu repo, teknoloji dünyasındaki "ChatGPT'ye arayüz giydirip zengin olma" sanrısından kurtulmak isteyen, donanıma, yapay zekaya ve gerçek B2B (Business-to-Business) operasyonlarına odaklanan "Alaylı" ve "Deep-Tech" girişimcileri için hazırlanmış 0'dan 1'e **Eğitim ve İcra (Execution) Müfredatıdır**.
 
+## 📑 İçindekiler
+
+| # | Bölüm | Ne öğrenirsin? | Repodaki karşılığı |
+| :-: | :--- | :--- | :--- |
+| 1 | [Epistemik Zihniyet ve Fırsat Taraması](#bolum-1) | Gerçek problemi sahada bulmak | [`guides/opportunity-scanning.md`](guides/opportunity-scanning.md), [`scripts/`](scripts) |
+| 2 | [Ürün İnşası ve Mimari](#bolum-2) | MVP ve Edge-Native tasarım | [`manifesto/`](manifesto/manifesto.md) |
+| 3 | [Go-To-Market ve Satış](#bolum-3) | PoC, pilot, nakit akışı | [`guides/entrepreneurship-curriculum.md`](guides/entrepreneurship-curriculum.md) |
+| 4 | [Uygulamalı Deep-Tech Projeleri](#bolum-4) | Çalışan üç referans proje | [`projects/`](projects) |
+| 5 | [Otonom Kurucu Kütüphanesi](#bolum-5) | Okuma rotası | — |
+
+Ayrıca: [Kurucu Maksimleri](#maksimler) · [Repo Yapısı](#repo-yapisi) · [Yol Haritası](#yol-haritasi) · [SSS](#sss) · [Katkı](#katki)
+
+## 🗺 0'dan 1'e Yolculuk
+
+```mermaid
+flowchart LR
+    A["🔍 Sahada acıyı bul<br/>(Bölüm 1)"] --> B["📊 Fırsatı puanla<br/>opportunity_scanner"]
+    B --> C["🛠 Çirkin ama çalışan MVP<br/>(Bölüm 2)"]
+    C --> D["🏭 Müşteri sahasında PoC<br/>Öncesi / Sonrası raporu"]
+    D --> E["💰 Ücretli pilot<br/>(Bölüm 3)"]
+    E --> F["📈 Nakit akışıyla ölçeklen"]
+    D -. "veri tutmadı" .-> A
+    E -. "geri bildirim" .-> C
+```
+
 ---
 
+<a id="bolum-1"></a>
 ## 🧭 Bölüm 1: Epistemik Zihniyet ve Fırsat Taraması (Ideation)
 
 Teknoloji girişimlerinin %90'ı, ortada gerçek bir sorun yokken, yeni çıkan bir teknolojiye (framework veya AI modeli) "problem uydurmaya" çalıştığı için batar (**Ölüm Vadisi**).
@@ -23,10 +63,44 @@ Müşteriye "Yapay zeka ister misiniz?" diye sorulmaz. Olay yerindeki (sahadaki)
 - **Yanlış Soru:** "Kameralara YOLOv10 entegre edip satabilir miyim?"
 - **Doğru Soru:** "Bu fabrikada geçen ay baret takılmadığı için kaç iş kazası oldu ve duruş maliyeti (downtime) ne kadardı?"
 
+### 1.3. Fırsatı Sayıya Dök
+
+Sezgiyle değil, kriterle karar ver. [`scripts/opportunity_scanner.py`](scripts/opportunity_scanner.py) saha gözlemlerini 1-5 arası puanlar ve 0-100 arası tek bir skora indirger:
+
+| Kriter | Ağırlık | Soru |
+| :--- | :-: | :--- |
+| Acı (`pain`) | %30 | Problem para, zaman veya can kaybettiriyor mu? |
+| Bütçe (`budget`) | %25 | Müşterinin bunu çözmek için ayırdığı para var mı? |
+| Edge uyumu (`edge_fit`) | %20 | Gecikme, gizlilik veya bağlantısızlık yerel işlemeyi zorunlu kılıyor mu? |
+| Erişim (`access`) | %15 | Karar vericiye ve sahaya ulaşabiliyor musun? |
+| Rekabet (`competition`) | −%10 | Pazar kalabalık mı? (yüksek puan skoru düşürür) |
+
+```text
+$ python scripts/opportunity_scanner.py
+ #  Fırsat                                       Sektör             Acı    Bütçe     Edge   Erişim  Rekabet   Skor  Karar
+ 1  Fabrikada KKD ve yasak bölge denetimi        Üretim               5        4        5        3        3   81.2  PoC'ye değer
+ 2  Veri merkezinde sunucu uyku planlaması       Enerji               4        5        3        3        2   72.5  PoC'ye değer
+ 3  SOC alarm gürültüsünün süzülmesi             Siber Güvenlik       4        4        4        2        4   62.5  Sahada doğrula
+ 4  Depoda palet sayımı ve hasar tespiti         Lojistik             3        3        4        4        3   58.8  Sahada doğrula
+ 5  Genel amaçlı sohbet botu arayüzü             B2C                  2        1        1        5        5   22.5  Ele
+```
+
+Puanlar örnek değerlerdir; kendi saha notlarını [`scripts/opportunities.json`](scripts/opportunities.json) biçiminde bir dosyaya yazıp `python scripts/opportunity_scanner.py dosyam.json` ile çalıştır.
+
+### 1.4. OODA Döngüsü: Akıncı Hızı
+
+| Adım | Kurucu için anlamı |
+| :--- | :--- |
+| **Observe** (Gözlemle) | Sahadaki problemi yerinde gör. |
+| **Orient** (Konumlan) | Elindeki teknoloji yığınıyla en hızlı nasıl çözersin? |
+| **Decide** (Karar ver) | MVP için en kritik tek özelliği seç. |
+| **Act** (Harekete geç) | Prototipi sahaya sür, geri bildirim al, döngüyü tekrarla. |
+
 📎 Ayrıntı: [Fırsat Tarama Rehberi](guides/opportunity-scanning.md) · Araç: [`scripts/opportunity_scanner.py`](scripts/opportunity_scanner.py)
 
 ---
 
+<a id="bolum-2"></a>
 ## 🛠 Bölüm 2: Ürün İnşası ve Mimari (Build & Architecture)
 
 Mükemmel ürün diye bir şey yoktur, "zamanında çıkmış ürün" vardır. Akademik hantallıktan uzaklaş, alaylı pragmatizmini kullan.
@@ -39,10 +113,32 @@ Mükemmel ürün diye bir şey yoktur, "zamanında çıkmış ürün" vardır. A
 Her veriyi buluta (AWS, GCP) göndermek; gecikme (latency), güvenlik (KVKK/GDPR) ve maliyet felaketidir.
 - **İradeyi Merkezden Uca Taşı:** Karar mekanizmasını (LLM veya Vision modeli) verinin doğduğu cihaza (Edge - Jetson Nano, Raspberry Pi) indir. İnternet kopsa bile (Air-gapped) sistem çalışmaya devam etsin.
 
+```mermaid
+flowchart TB
+    subgraph Bulut["☁️ Bulut-merkezli (kırılgan)"]
+        K1[Kamera / Sensör] -- "ham veri internete çıkar" --> S1[Uzak sunucu]
+        S1 -- "gecikmeli karar" --> A1[Alarm]
+    end
+    subgraph Uc["📟 Edge-Native (otonom)"]
+        K2[Kamera / Sensör] --> E2["Uç cihaz<br/>Jetson · Raspberry Pi"]
+        E2 -- "yerel karar" --> A2[Alarm / PLC]
+        E2 -. "yalnızca özet, isteğe bağlı" .-> D2[Dashboard]
+    end
+```
+
+| | Bulut-merkezli | Edge-Native |
+| :--- | :--- | :--- |
+| **Gecikme** | Ağ gidiş-dönüşüne bağlı | Cihaz üzerinde, ağdan bağımsız |
+| **Gizlilik (KVKK/GDPR)** | Ham veri tesis dışına çıkar | Ham veri tesiste kalır |
+| **İnternet kesintisi** | Sistem durur | Sistem çalışmaya devam eder |
+| **Maliyet modeli** | Veriyle büyüyen aylık fatura | Bir kerelik donanım |
+| **Zorluk** | Kolay başlangıç | Model optimizasyonu ve saha kurulumu gerekir |
+
 📎 Ayrıntı: [Epistemik Teknoloji Felsefesi Manifestosu](manifesto/manifesto.md)
 
 ---
 
+<a id="bolum-3"></a>
 ## 💼 Bölüm 3: Go-To-Market ve Satış (Traction)
 
 Dünyanın en iyi otonom mimarisini kursan da, onu bir sanayi müşterisine veya holdinge satamıyorsan o sadece pahalı bir hobi projesidir.
@@ -55,10 +151,42 @@ Dünyanın en iyi otonom mimarisini kursan da, onu bir sanayi müşterisine veya
 - Ücretsiz PoC'den sonra ufak bütçeli bir pilot projeye geç.
 - VC (Girişim Sermayesi) kapılarında sunum dosyalarıyla sürünme; senin ilk ve en iyi yatırımcın, faturanı kesen ilk müşterindir. Nakit akışı (Cash-flow) operasyonel bağımsızlığın tek anahtarıdır.
 
+### 3.3. "Öncesi ve Sonrası" Raporu Nasıl Görünür?
+
+Müşteri mimari diyagramına değil, tek bir tabloya bakar. Q-Optimize'ın simülasyon çıktısı bu raporun iskeletidir:
+
+```text
+                          Maliyet  Enerji kWh   Karşılanamayan yük
+Tüm sunucular açık         110.85       672.1                0.00%
+Q-learning politikası       94.19       555.7                0.02%
+
+Maliyet tasarrufu: %15.0
+```
+
+> Bu rakamlar sentetik tarife ve yük profilinden gelir. Gerçek PoC'de "öncesi" sütununu müşterinin kendi sayacından, "sonrası" sütununu sahada çalışan sistemden doldurursun.
+
+### 3.4. 12 Haftalık İcra Takvimi
+
+| Faz | Hafta | Konu |
+| :--- | :-: | :--- |
+| **1. Zihniyet ve Problem** | 1 | B2B vs B2C analizi |
+| | 2 | Fırsat taraması: sektörel acı noktaları |
+| | 3 | Epistemik filtreleme: hangi problem çözülmeye değer? |
+| **2. Mimariden Ürüne** | 4 | Edge-Native düşünmek |
+| | 5 | MVP tasarımı |
+| | 6 | Donanım ve yazılım entegrasyonu |
+| **3. Sahaya İniş** | 7 | PoC yönetimi: müşteri sahasında canlı test |
+| | 8 | Veri temelli raporlama (ROI) |
+| | 9 | Geri bildirim döngüleri ve pivot |
+| **4. Büyüme** | 10 | B2B satış stratejileri |
+| | 11 | Bootstrapping ve finansal otonomi |
+| | 12 | Ekosistem inşası |
+
 📎 Ayrıntı: [12 Haftalık Girişimcilik Müfredatı](guides/entrepreneurship-curriculum.md)
 
 ---
 
+<a id="bolum-4"></a>
 ## 🚀 Bölüm 4: Uygulamalı Deep-Tech Bilişim Fikirleri (Playbook)
 
 Aşağıdaki projeler, basit "API Wrapper" konseptlerinden sıyrılmış, C/C++, Python, GPU optimizasyonları ve donanım entegrasyonu gerektiren gerçek girişim fırsatlarıdır.
@@ -67,6 +195,83 @@ Aşağıdaki projeler, basit "API Wrapper" konseptlerinden sıyrılmış, C/C++,
 2. **[Siber-Akıncı](projects/siber-akinci) (Otonom SOC Ajanı):** Şirketlerin siber güvenlik loglarını (SIEM) yerel ağda (Local LLM) inceleyerek, "yanlış alarmları" (false-positive) eleyen ve sadece gerçek tehditleri güvenlik ekiplerine raporlayan otonom siber savunma ajanı.
 3. **[Q-Optimize](projects/q-optimize) (Enerji Tahsis Motoru):** Büyük veri merkezleri veya üretim hatlarında IoT sensörlerinden anlık veri alıp, Pekiştirmeli Öğrenme (Reinforcement Learning) ile hangi sunucunun uyku moduna geçeceğini otonom hesaplayan enerji optimizasyon yazılımı.
 
+### Mimari: Üç Proje, Tek Desen
+
+Üçü de aynı iskeleti izler: **yerelde algıla → yerelde karar ver → yalnızca sonucu bildir.**
+
+```mermaid
+flowchart LR
+    subgraph ES["Edge-Sentinel"]
+        direction LR
+        ES1[Kamera] --> ES2[Detector] --> ES3[SafetyAnalyzer] --> ES4[AlarmManager]
+    end
+    subgraph SA["Siber-Akıncı"]
+        direction LR
+        SA1[SSH / Web logları] --> SA2[parse_line] --> SA3[ThreatAnalyzer] --> SA4["Bulgular<br/>(+ yerel LLM özeti)"]
+    end
+    subgraph QO["Q-Optimize"]
+        direction LR
+        QO1[Yük + Tarife] --> QO2[EnergyEnv] --> QO3[QLearningAgent] --> QO4[Uyku planı]
+    end
+```
+
+<details>
+<summary><b>🦺 Edge-Sentinel</b> — örnek çıktı</summary>
+
+```text
+$ python projects/edge-sentinel/main.py --seed 1 --frames 50 --interval 0
+INFO Simülasyon modu (kamera/model yok)
+INFO Kare akışı dinleniyor (Edge-AI modu)...
+WARNING ALARM: Baret ihlali tespit edildi
+WARNING ALARM: Yasak bölge ihlali: Pres Hattı
+INFO Özet: 50 kare, 2 alarm, ortalama gecikme 0.04 ms
+```
+
+Buradaki gecikme yalnızca analiz mantığına aittir (simüle tespitler); gerçek bir modelin çıkarım süresini içermez. Ayrıntı: [projects/edge-sentinel](projects/edge-sentinel)
+
+</details>
+
+<details>
+<summary><b>🛡 Siber-Akıncı</b> — örnek çıktı</summary>
+
+```text
+$ python projects/siber-akinci/agent.py
+35 log satırı incelendi, 35 olay ayrıştırıldı, 6 gerçek tehdit raporlandı.
+[CRITICAL] 203.0.113.45    T1110      8 başarısız denemenin ardından 'admin' hesabına başarılı giriş
+           -> Hesabı kilitle, oturumları sonlandır, parolayı sıfırla ve IP'yi engelle.
+[HIGH    ] 192.0.2.88      T1190      SQL injection denemesi (2 istek)
+           -> IP'yi WAF'ta engelle ve hedef uç noktanın girdi doğrulamasını denetle.
+[HIGH    ] 198.51.100.7    T1110      60 sn içinde yoğun başarısız SSH girişi (toplam 6)
+           -> IP'yi engelle (fail2ban/firewall) ve hedef hesaplarda MFA'yı zorunlu kıl.
+[MEDIUM  ] 198.51.100.200  T1595      Web keşif taraması: 12 adet 404 yanıtı
+           -> IP için hız sınırlama uygula ve erişim loglarını izlemeye al.
+... (6 bulgunun 4'ü gösterilmiştir)
+```
+
+Parolasını bir kez yanlış yazıp giren kullanıcı veya anahtarla giren servis hesabı raporlanmaz. Ayrıntı: [projects/siber-akinci](projects/siber-akinci)
+
+</details>
+
+<details>
+<summary><b>⚡ Q-Optimize</b> — örnek çıktı</summary>
+
+```text
+$ python projects/q-optimize/optimizer.py
+Saat   Tarife  Yük  Aksiyon  Aktif / Uykuda
+03:00  0.08    150 Uyut     ####....
+05:00  0.08    183 Uyut     ##......
+09:00  0.15    400 Uyandır  #####...
+15:00  0.15    650 Sabit    #######.
+20:00  0.28    465 Uyut     #####...
+23:00  0.12    275 Uyut     ###.....
+... (24 saatin 6'sı gösterilmiştir)
+```
+
+Ajan gece yük düşükken sunucuları uyutur, sabah yük artmadan uyandırır. Ayrıntı: [projects/q-optimize](projects/q-optimize)
+
+</details>
+
+<a id="projeleri-calistirma"></a>
 ### Projeleri Çalıştırma
 
 Her proje, ek paket kurmadan (yalnızca Python 3.10+ standart kütüphanesiyle) çalışan bir referans implementasyon içerir:
@@ -98,6 +303,7 @@ Müfredatın hedeflediği tam yığın (torch, ultralytics, transformers, stable
 
 ---
 
+<a id="bolum-5"></a>
 ## 📚 Bölüm 5: Otonom Kurucu Kütüphanesi (Okuma Rotası)
 
 Bu yolculukta kod yazmaktan daha önemli olan şey, epistemik bir zihniyet inşa etmektir. Bir sistem mimarının başucu rehberleri:
@@ -115,10 +321,123 @@ Bu yolculukta kod yazmaktan daha önemli olan şey, epistemik bir zihniyet inşa
 
 ---
 
+<a id="maksimler"></a>
+## 🗡 Kurucu Maksimleri
+
+> **"Sahada terlemeyen kod, laboratuvarda halüsinasyon görür."**
+
+> **"Müşterinin faturası, yatırımcının çekinden daha değerlidir."**
+
+> **"Zeka uçta başlar, irade kurucuda biter."**
+
+> **"Mükemmeliyetçilik, analitik felcin kibar adıdır."**
+
+> **"Bulut başkasının bilgisayarıdır."**
+
+Tamamı: [Epistemik Teknoloji Felsefesi Manifestosu](manifesto/manifesto.md)
+
+---
+
+<a id="repo-yapisi"></a>
+## 🗂 Repo Yapısı
+
+```text
+Autonomous-Founders/
+├── README.md                      # Müfredatın kendisi (bu dosya)
+├── manifesto/
+│   └── manifesto.md               # Epistemik Teknoloji Felsefesi
+├── guides/
+│   ├── entrepreneurship-curriculum.md   # 12 haftalık program
+│   └── opportunity-scanning.md          # Fırsat tarama rehberi
+├── scripts/
+│   ├── opportunity_scanner.py     # Ağırlıklı fırsat puanlama
+│   └── opportunities.json         # Örnek saha gözlemleri
+├── projects/
+│   ├── edge-sentinel/             # İş güvenliği: KKD + yasak bölge
+│   ├── siber-akinci/              # Log analizi ve tehdit tespiti
+│   └── q-optimize/                # RL ile sunucu uyku planlaması
+├── tests/                         # pytest testleri
+├── .github/workflows/ci.yml       # Her push'ta ruff + pytest
+├── requirements.txt               # Müfredatın hedeflediği tam yığın
+└── requirements-dev.txt           # pytest + ruff
+```
+
+---
+
+<a id="yol-haritasi"></a>
+## 🧱 Yol Haritası
+
+- [x] Müfredat, manifesto ve rehberler
+- [x] Üç proje için bağımlılıksız çalışan referans implementasyonlar
+- [x] Fırsat puanlama aracı
+- [x] Testler ve CI
+- [ ] Edge-Sentinel: eğitilmiş KKD modeli, Jetson üzerinde TensorRT ile gecikme ölçümü
+- [ ] Edge-Sentinel: düşme ve hareketsizlik algılama
+- [ ] Siber-Akıncı: canlı log takibi ve SIEM entegrasyonu
+- [ ] Q-Optimize: gerçek IoT verisi, PPO/DQN karşılaştırması
+- [ ] Gerçek bir sahadan PoC vaka çalışması
+
+---
+
+<a id="sss"></a>
+## ❓ Sık Sorulan Sorular
+
+<details>
+<summary><b>GPU'm veya Jetson'ım yok, projeleri çalıştırabilir miyim?</b></summary>
+
+Evet. Varsayılan modların hepsi yalnızca Python standart kütüphanesiyle, sıradan bir dizüstünde çalışır. GPU ve uç donanım, Edge-Sentinel'in kamera + YOLO modu gibi gerçek saha kurulumları için gerekir.
+
+</details>
+
+<details>
+<summary><b>Bu projeler üretime hazır mı?</b></summary>
+
+Hayır. Bunlar fikri kanıtlayan referans implementasyonlardır: Edge-Sentinel simüle tespitlerle, Q-Optimize sentetik yük profiliyle doğrulanmıştır; Siber-Akıncı'da tespiti kurallar yapar, yerel LLM yalnızca özetler. Sahaya çıkmadan önce kendi verinle doğrulaman gerekir.
+
+</details>
+
+<details>
+<summary><b>Neden B2C değil de B2B?</b></summary>
+
+Çünkü B2B'de acı ölçülebilir ve bütçesi vardır. Fırsat tarayıcıdaki örnek tabloda "sohbet botu arayüzü" satırının neden en altta kaldığına bak: erişim kolay, ama acı, bütçe ve savunulabilirlik düşük.
+
+</details>
+
+<details>
+<summary><b>"Alaylı" olmak ne demek, diploma şart mı?</b></summary>
+
+Değil. Bu müfredatın ölçütü sertifika değil, çalışan repo ve çözülen problemdir.
+
+</details>
+
+---
+
+<a id="katki"></a>
 ## 🤝 Katkıda Bulunma
 
 Bu repo, girişimcilik ruhuna sahip geliştiriciler, donanım mühendisleri ve sistem mimarları için açık uçlu bir vizyon belgesidir. Yeni otonom sistem mimarileri, B2B pazarlama taktikleri veya Deep-Tech fırsatları eklemek isterseniz Pull Request (PR) atmaktan çekinmeyin.
 
+Katkı adımları:
+
+1. Repoyu fork'la ve bir dal aç: `git checkout -b ozellik/yeni-fikir`
+2. Değişikliğini yap; kod eklediysen testini de ekle.
+3. `pytest -q && ruff check .` temiz geçsin.
+4. Pull Request aç ve çözdüğün **saha problemini** bir cümleyle anlat.
+
+## 📄 Lisans
+
+[MIT](LICENSE) — kullan, değiştir, sahaya sür.
+
+---
+
+<div align="center">
+
 **Maintainer:** B. Yunus ÇETİN
 
 *AI Researcher & Developer | Epistemic Technology Philosophy*
+
+⭐ Bu müfredat işine yaradıysa repoya bir yıldız bırak.
+
+*Autonomous-Founders — Zeka uçta başlar, irade kurucuda biter.*
+
+</div>
