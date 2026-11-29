@@ -17,7 +17,7 @@ Bu dizin, "Autonomous-Founders" vizyonu doğrultusunda geliştirilen, siber-fizi
 ## 3. Q-Optimize
 **Kategori:** Hybrid-AI / Enerji Teknolojileri / RL
 - **Problem:** Büyük tesislerdeki statik ve verimsiz enerji tüketimi.
-- **Çözüm:** Reinforcement Learning ile otonom enerji tahsis ve optimizasyon motoru.
+- **Çözüm:** Reinforcement Learning ile hangi sunucunun ne zaman uyku moduna geçeceğini hesaplayan enerji tahsis motoru.
 - **Dizin:** `projects/q-optimize/`
 
 ---

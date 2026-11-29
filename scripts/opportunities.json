@@ -12,7 +12,7 @@
     "note": "Loglar kurum dışına çıkarılamaz; yerel model avantajı."
   },
   {
-    "name": "Tesis enerji yükü ve batarya optimizasyonu",
+    "name": "Veri merkezinde sunucu uyku planlaması",
     "sector": "Enerji",
     "scores": {"pain": 4, "budget": 5, "edge_fit": 3, "access": 3, "competition": 2},
     "note": "Tasarruf doğrudan faturadan kanıtlanır."

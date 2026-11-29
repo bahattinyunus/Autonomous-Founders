@@ -1,8 +1,8 @@
-"""Q-Optimize: tablo tabanlı Q-learning ile batarya destekli enerji maliyeti optimizasyonu.
+"""Q-Optimize: tablo tabanlı Q-learning ile veri merkezi sunucu uyku planlaması.
 
-Ortam, saatlik tarifeli (time-of-use) bir tesisi ve bir batarya deposunu simüle eder.
-Ajan, ucuz saatlerde şarj edip pahalı saatlerde deşarj etmeyi öğrenir.
-Yalnızca standart kütüphaneyi kullanır.
+Ortam, saatlik tarifeli bir sunucu kümesini simüle eder. Ajan, yük düşükken
+sunucuları uyku moduna alıp yük artmadan önce uyandırmayı öğrenir; karşılanamayan
+yük (SLA ihlali) cezalandırılır. Yalnızca standart kütüphaneyi kullanır.
 """
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from pathlib import Path
 State = tuple[int, int]
 Policy = Callable[[State], int]
 
-IDLE, CHARGE, DISCHARGE = 0, 1, 2
-ACTION_NAMES = {IDLE: "Bekle", CHARGE: "Şarj", DISCHARGE: "Deşarj"}
+HOLD, SLEEP, WAKE = 0, 1, 2
+ACTION_NAMES = {HOLD: "Sabit", SLEEP: "Uyut", WAKE: "Uyandır"}
 
 
 def tariff(hour: int) -> float:
@@ -32,38 +32,50 @@ def tariff(hour: int) -> float:
 
 
 def base_demand(hour: int) -> float:
-    """Gün içinde iki tepe yapan tesis yükü (kWh)."""
-    return 60 + 25 * math.sin((hour - 7) * math.pi / 12) + (15 if 17 <= hour < 21 else 0)
+    """Gece düşük, öğleden sonra tepe yapan iş yükü (istek birimi/saat)."""
+    return 400 + 250 * math.sin((hour - 9) * math.pi / 12)
 
 
 class EnergyEnv:
-    def __init__(self, capacity_steps: int = 5, step_kwh: float = 40.0, efficiency: float = 0.9,
-                 noise: float = 0.1, seed: int | None = None):
-        self.capacity_steps = capacity_steps
-        self.step_kwh = step_kwh
-        self.efficiency = efficiency
+    """Durum: (saat, aktif sunucu sayısı). Aksiyon: sabit tut / bir sunucuyu uyut / bir sunucuyu uyandır."""
+
+    def __init__(self, n_servers: int = 8, capacity: float = 100.0, idle_kwh: float = 2.0,
+                 dynamic_kwh: float = 3.0, sleep_kwh: float = 0.2, wake_kwh: float = 0.5,
+                 unserved_penalty: float = 0.05, noise: float = 0.1, seed: int | None = None):
+        self.n_servers = n_servers
+        self.capacity = capacity
+        self.idle_kwh = idle_kwh
+        self.dynamic_kwh = dynamic_kwh
+        self.sleep_kwh = sleep_kwh
+        self.wake_kwh = wake_kwh
+        self.unserved_penalty = unserved_penalty
         self.noise = noise
         self.rng = random.Random(seed)
         self.hour = 0
-        self.level = 0
+        self.active = n_servers
 
     def reset(self) -> State:
         self.hour = 0
-        self.level = 0
-        return (self.hour, self.level)
+        self.active = self.n_servers
+        return (self.hour, self.active)
 
     def step(self, action: int) -> tuple[State, float, bool, dict]:
+        energy = 0.0
+        if action == SLEEP and self.active > 1:
+            self.active -= 1
+        elif action == WAKE and self.active < self.n_servers:
+            self.active += 1
+            energy += self.wake_kwh
         demand = base_demand(self.hour) * (1 + self.rng.uniform(-self.noise, self.noise))
-        grid = demand
-        if action == CHARGE and self.level < self.capacity_steps:
-            self.level += 1
-            grid += self.step_kwh / self.efficiency
-        elif action == DISCHARGE and self.level > 0:
-            self.level -= 1
-            grid = max(0.0, grid - self.step_kwh)
-        cost = grid * tariff(self.hour)
+        served = min(demand, self.active * self.capacity)
+        unserved = demand - served
+        energy += (self.active * self.idle_kwh + self.dynamic_kwh * served / self.capacity
+                   + (self.n_servers - self.active) * self.sleep_kwh)
+        cost = energy * tariff(self.hour)
+        reward = -(cost + self.unserved_penalty * unserved)
         self.hour += 1
-        return (self.hour, self.level), -cost, self.hour >= 24, {"cost": cost, "grid_kwh": grid}
+        info = {"cost": cost, "energy_kwh": energy, "demand": demand, "unserved": unserved}
+        return (self.hour, self.active), reward, self.hour >= 24, info
 
 
 class QLearningAgent:
@@ -107,7 +119,7 @@ class QLearningAgent:
             self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
 
     def save(self, path: str | Path) -> None:
-        table = {f"{h},{lvl}": v for (h, lvl), v in sorted(self.q.items())}
+        table = {f"{h},{n}": v for (h, n), v in sorted(self.q.items())}
         Path(path).write_text(json.dumps(table, indent=2), encoding="utf-8")
 
     def load(self, path: str | Path) -> None:
@@ -115,24 +127,27 @@ class QLearningAgent:
         self.q = {tuple(int(p) for p in k.split(",")): v for k, v in raw.items()}
 
 
-def idle_policy(state: State) -> int:
-    return IDLE
+def always_on_policy(state: State) -> int:
+    return HOLD
 
 
-def evaluate(policy: Policy, episodes: int = 200, seed: int = 0, **env_kwargs) -> float:
-    """Politikanın günlük ortalama maliyeti. Aynı seed, aynı talep senaryolarını üretir."""
+def evaluate(policy: Policy, episodes: int = 200, seed: int = 0, **env_kwargs) -> dict[str, float]:
+    """Politikanın günlük ortalamaları. Aynı seed, aynı talep senaryolarını üretir."""
     env = EnergyEnv(seed=seed, **env_kwargs)
-    total = 0.0
+    cost = energy = demand = unserved = 0.0
     for _ in range(episodes):
         state, done = env.reset(), False
         while not done:
             state, _, done, info = env.step(policy(state))
-            total += info["cost"]
-    return total / episodes
+            cost += info["cost"]
+            energy += info["energy_kwh"]
+            demand += info["demand"]
+            unserved += info["unserved"]
+    return {"cost": cost / episodes, "energy_kwh": energy / episodes, "unserved_pct": 100 * unserved / demand}
 
 
 def daily_schedule(agent: QLearningAgent, **env_kwargs) -> list[tuple[int, int, int]]:
-    """Gürültüsüz bir günde açgözlü politikanın (saat, aksiyon, batarya seviyesi) planı."""
+    """Gürültüsüz bir günde açgözlü politikanın (saat, aksiyon, aktif sunucu) planı."""
     env = EnergyEnv(noise=0.0, **env_kwargs)
     state, done, plan = env.reset(), False, []
     while not done:
@@ -144,24 +159,27 @@ def daily_schedule(agent: QLearningAgent, **env_kwargs) -> list[tuple[int, int, 
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Q-Optimize enerji optimizasyonu")
+    parser = argparse.ArgumentParser(description="Q-Optimize sunucu uyku planlaması")
     parser.add_argument("--episodes", type=int, default=5000, help="Eğitim bölümü (gün) sayısı")
+    parser.add_argument("--servers", type=int, default=8, help="Kümedeki sunucu sayısı")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--save", help="Öğrenilen Q-tablosunu JSON olarak kaydet")
     args = parser.parse_args(argv)
 
     agent = QLearningAgent(seed=args.seed)
-    agent.train(EnergyEnv(seed=args.seed), args.episodes)
-    baseline = evaluate(idle_policy, seed=args.seed + 1)
-    optimized = evaluate(agent.greedy, seed=args.seed + 1)
+    agent.train(EnergyEnv(n_servers=args.servers, seed=args.seed), args.episodes)
+    baseline = evaluate(always_on_policy, seed=args.seed + 1, n_servers=args.servers)
+    optimized = evaluate(agent.greedy, seed=args.seed + 1, n_servers=args.servers)
 
-    print(f"Eğitim: {args.episodes} gün")
-    print(f"Batarya kullanılmadan günlük maliyet : {baseline:8.2f}")
-    print(f"Q-learning politikasıyla maliyet     : {optimized:8.2f}")
-    print(f"Tasarruf                             : %{100 * (baseline - optimized) / baseline:.1f}")
-    print("\nSaat  Tarife  Aksiyon  Batarya")
-    for hour, action, level in daily_schedule(agent):
-        print(f"{hour:02d}:00  {tariff(hour):.2f}   {ACTION_NAMES[action]:7}  {'#' * level}")
+    print(f"Eğitim: {args.episodes} gün, {args.servers} sunucu\n")
+    print(f"{'':24}{'Maliyet':>9}{'Enerji kWh':>12}{'Karşılanamayan yük':>21}")
+    for name, r in (("Tüm sunucular açık", baseline), ("Q-learning politikası", optimized)):
+        print(f"{name:24}{r['cost']:9.2f}{r['energy_kwh']:12.1f}{r['unserved_pct']:20.2f}%")
+    print(f"\nMaliyet tasarrufu: %{100 * (baseline['cost'] - optimized['cost']) / baseline['cost']:.1f}")
+    print("\nSaat   Tarife  Yük  Aksiyon  Aktif / Uykuda")
+    for hour, action, active in daily_schedule(agent, n_servers=args.servers):
+        bar = "#" * active + "." * (args.servers - active)
+        print(f"{hour:02d}:00  {tariff(hour):.2f}   {base_demand(hour):4.0f} {ACTION_NAMES[action]:8} {bar}")
     if args.save:
         agent.save(args.save)
         print(f"\nQ-tablosu kaydedildi: {args.save}")

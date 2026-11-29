@@ -168,10 +168,15 @@ class OllamaClient:
             return None
 
 
-def analyze_file(path: str | Path, analyzer: ThreatAnalyzer | None = None) -> list[Finding]:
+def read_events(path: str | Path) -> tuple[list[Event], int]:
+    """Dosyadaki ayrıştırılabilen olayları ve toplam satır sayısını döndürür."""
     with open(path, encoding="utf-8", errors="replace") as fh:
-        events = [e for e in map(parse_line, fh) if e]
-    return (analyzer or ThreatAnalyzer()).analyze(events)
+        lines = fh.readlines()
+    return [e for e in map(parse_line, lines) if e], len(lines)
+
+
+def analyze_file(path: str | Path, analyzer: ThreatAnalyzer | None = None) -> list[Finding]:
+    return (analyzer or ThreatAnalyzer()).analyze(read_events(path)[0])
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -189,7 +194,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
 
-    findings = analyze_file(args.logfile, ThreatAnalyzer(args.threshold, args.window))
+    events, line_count = read_events(args.logfile)
+    findings = ThreatAnalyzer(args.threshold, args.window).analyze(events)
+    print(f"{line_count} log satırı incelendi, {len(events)} olay ayrıştırıldı, "
+          f"{len(findings)} gerçek tehdit raporlandı.", file=sys.stderr)
     if args.json:
         print(json.dumps([asdict(f) for f in findings], ensure_ascii=False, indent=2))
     elif not findings:
