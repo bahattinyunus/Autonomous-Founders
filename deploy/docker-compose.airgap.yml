@@ -1,0 +1,125 @@
+# Autonomous-Founders Air-Gapped Saha Dagitim Yapilandirmasi
+# Tum servisler dis aga kapali (internal: true) airgap_net aginda, salt-okunur kok dosya
+# sistemi ve dusurulmus Linux yetkileriyle calisir.
+
+services:
+  edge-sentinel:
+    image: autonomous-founders/edge-sentinel:1.0.0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.edge-sentinel
+    container_name: af-edge-sentinel
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    environment:
+      LOG_LEVEL: INFO
+    command:
+      - "--zones"
+      - "/etc/edge-sentinel/zones.json"
+      - "--frames"
+      - "100"
+      - "--interval"
+      - "0.05"
+    volumes:
+      - ../projects/edge-sentinel/zones.example.json:/etc/edge-sentinel/zones.json:ro
+    networks:
+      - airgap_net
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+
+  siber-akinci:
+    image: autonomous-founders/siber-akinci:1.0.0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.siber-akinci
+    container_name: af-siber-akinci
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    environment:
+      OLLAMA_HOST: http://ollama.airgap.local:11434
+      OLLAMA_MODEL: llama3
+    command:
+      - "/var/log/target/auth_and_access.log"
+      - "--json"
+      - "--threshold"
+      - "5"
+      - "--window"
+      - "60"
+    volumes:
+      - ../projects/siber-akinci/samples/sample_logs.txt:/var/log/target/auth_and_access.log:ro
+    networks:
+      - airgap_net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
+
+  q-optimize:
+    image: autonomous-founders/q-optimize:1.0.0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.q-optimize
+    container_name: af-q-optimize
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    command:
+      - "--episodes"
+      - "5000"
+      - "--servers"
+      - "8"
+      - "--seed"
+      - "42"
+      - "--save"
+      - "/tmp/q_table.json"
+    volumes:
+      - ../projects/q-optimize/optimizer.py:/app/optimizer.py:ro
+    networks:
+      - airgap_net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
+
+networks:
+  airgap_net:
+    name: autonomous_founders_airgap_net
+    driver: bridge
+    internal: true

@@ -1,0 +1,23 @@
+# syntax=docker/dockerfile:1
+FROM python:3.12-slim
+
+LABEL org.opencontainers.image.title="Siber-Akinci" \
+      org.opencontainers.image.description="Yerel agda deterministik log analizi ve tehdit tespit ajani" \
+      org.opencontainers.image.vendor="Autonomous-Founders"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN groupadd --system --gid 10001 founder \
+    && useradd --system --uid 10001 --gid founder --create-home --home-dir /home/founder --shell /usr/sbin/nologin founder
+
+WORKDIR /app
+
+COPY --chown=founder:founder projects/siber-akinci/requirements.txt ./requirements.txt
+COPY --chown=founder:founder projects/siber-akinci/agent.py ./agent.py
+COPY --chown=founder:founder projects/siber-akinci/samples/sample_logs.txt ./samples/sample_logs.txt
+
+USER founder
+
+ENTRYPOINT ["python", "/app/agent.py"]
+CMD ["/app/samples/sample_logs.txt", "--json"]

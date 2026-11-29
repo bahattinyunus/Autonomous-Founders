@@ -40,4 +40,35 @@ def test_bundled_data_and_cli(scanner, capsys):
     assert len(ranked) >= 5
     assert ranked[-1]["sector"] == "B2C"
     assert [r["score"] for r in ranked] == sorted((r["score"] for r in ranked), reverse=True)
+    assert all(r["weakest"] in scanner.WEIGHTS for r in ranked)
     assert scanner.main([]) == 0
+    capsys.readouterr()
+
+
+def test_weakest_criterion_and_action_hint(scanner):
+    high_comp = opp(scanner, pain=5, budget=5, edge_fit=5, access=5, competition=5)
+    assert high_comp.weakest_criterion == "competition"
+    assert high_comp.action_hint
+
+    low_comp_low_access = opp(scanner, pain=5, budget=5, edge_fit=5, access=1, competition=1)
+    assert low_comp_low_access.weakest_criterion == "access"
+    assert low_comp_low_access.action_hint != high_comp.action_hint
+
+    weighted_tie = opp(scanner, pain=2, budget=5, edge_fit=5, access=2, competition=1)
+    assert weighted_tie.weakest_criterion == "pain"
+
+
+def test_min_score_filter_and_markdown_output(scanner, capsys):
+    assert scanner.main(["--min-score", "70", "--json"]) == 0
+    filtered = json.loads(capsys.readouterr().out)
+    assert filtered
+    assert all(item["score"] >= 70.0 for item in filtered)
+
+    assert scanner.main(["--min-score", "70", "--markdown"]) == 0
+    md_out = capsys.readouterr().out.strip()
+    lines = md_out.splitlines()
+    assert len(lines) == len(filtered) + 2
+    assert lines[0].startswith("| # |")
+    assert lines[1].startswith("| ---")
+    for item in filtered:
+        assert item["name"] in md_out

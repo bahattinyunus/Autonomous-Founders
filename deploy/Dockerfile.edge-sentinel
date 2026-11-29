@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+FROM python:3.12-slim
+
+LABEL org.opencontainers.image.title="Edge-Sentinel" \
+      org.opencontainers.image.description="Uc cihazda is guvenligi (KKD ve yasak bolge) denetimi" \
+      org.opencontainers.image.vendor="Autonomous-Founders"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    LOG_LEVEL=INFO
+
+RUN groupadd --system --gid 10001 founder \
+    && useradd --system --uid 10001 --gid founder --create-home --home-dir /home/founder --shell /usr/sbin/nologin founder
+
+WORKDIR /app
+
+COPY --chown=founder:founder projects/edge-sentinel/requirements.txt ./requirements.txt
+
+ARG INSTALL_CV=0
+RUN if [ "$INSTALL_CV" = "1" ]; then \
+        pip install --no-cache-dir -r requirements.txt; \
+    fi
+
+COPY --chown=founder:founder projects/edge-sentinel/main.py ./main.py
+COPY --chown=founder:founder projects/edge-sentinel/zones.example.json ./zones.example.json
+
+USER founder
+
+ENTRYPOINT ["python", "/app/main.py"]
+CMD ["--zones", "/app/zones.example.json", "--frames", "100", "--interval", "0.05"]

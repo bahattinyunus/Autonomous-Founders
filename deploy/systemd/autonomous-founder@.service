@@ -1,0 +1,56 @@
+[Unit]
+Description=Autonomous Founders Saha Servisi (%i)
+Documentation=file:///opt/autonomous-founders/deploy/README.md
+After=local-fs.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=founder
+Group=founder
+SupplementaryGroups=video render
+WorkingDirectory=/opt/autonomous-founders/projects/%i
+
+Environment="PYTHONDONTWRITEBYTECODE=1"
+Environment="PYTHONUNBUFFERED=1"
+Environment="LOG_LEVEL=INFO"
+EnvironmentFile=-/etc/autonomous-founders/%i.env
+
+ExecStart=/bin/sh -ec 'for entry in main.py agent.py optimizer.py; do if [ -f "/opt/autonomous-founders/projects/%i/$entry" ]; then exec /usr/bin/python3 "/opt/autonomous-founders/projects/%i/$entry" $FOUNDER_ARGS; fi; done; echo "Giris noktasi bulunamadi: %i" >&2; exit 1'
+
+Restart=always
+RestartSec=5s
+TimeoutStopSec=15s
+
+# Kaynak sinirlari (cgroups v2)
+CPUQuota=80%
+MemoryHigh=384M
+MemoryMax=512M
+TasksMax=128
+
+# Guvenlik sikilastirmasi (Hardening)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+StateDirectory=autonomous-founders/%i
+LogsDirectory=autonomous-founders
+ReadWritePaths=/var/lib/autonomous-founders/%i /var/log/autonomous-founders
+
+# Dis internet erisimini engelle; yalnizca yerel geri dongu ve kapali saha alt aglarina izin ver
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost 127.0.0.0/8 ::1/128 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=autonomous-founder-%i
+
+[Install]
+WantedBy=multi-user.target

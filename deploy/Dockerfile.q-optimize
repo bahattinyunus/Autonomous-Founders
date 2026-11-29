@@ -1,0 +1,22 @@
+# syntax=docker/dockerfile:1
+FROM python:3.12-slim
+
+LABEL org.opencontainers.image.title="Q-Optimize" \
+      org.opencontainers.image.description="Tablo tabanli Q-learning ile sunucu uyku ve enerji planlamasi" \
+      org.opencontainers.image.vendor="Autonomous-Founders"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN groupadd --system --gid 10001 founder \
+    && useradd --system --uid 10001 --gid founder --create-home --home-dir /home/founder --shell /usr/sbin/nologin founder
+
+WORKDIR /app
+
+COPY --chown=founder:founder projects/q-optimize/requirements.txt ./requirements.txt
+COPY --chown=founder:founder projects/q-optimize/optimizer.py ./optimizer.py
+
+USER founder
+
+ENTRYPOINT ["python", "/app/optimizer.py"]
+CMD ["--episodes", "5000", "--servers", "8", "--seed", "42", "--save", "/tmp/q_table.json"]

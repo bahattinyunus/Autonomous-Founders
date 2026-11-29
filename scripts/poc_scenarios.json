@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Edge-Sentinel — Otomotiv Pres Hattı",
+    "client_sector": "Otomotiv / Üretim",
+    "poc_days": 14,
+    "hardware_capex": 145000.0,
+    "setup_cost": 35000.0,
+    "monthly_service_fee": 28000.0,
+    "discount_rate_annual": 0.36,
+    "note": "Jetson Orin NX ve 4 PoE kamera ile pres hattı yasak bölge + KKD denetimi; PLC acil duruş bağlantılı.",
+    "metrics": [
+      {
+        "label": "Plansız pres hattı duruş süresi",
+        "unit": "saat",
+        "before_monthly": 18.0,
+        "after_monthly": 6.5,
+        "unit_cost": 8500.0
+      },
+      {
+        "label": "Yasak bölge ihlali ve iş kazası/ramak kala vakası",
+        "unit": "vaka",
+        "before_monthly": 14.0,
+        "after_monthly": 2.0,
+        "unit_cost": 3200.0
+      }
+    ]
+  },
+  {
+    "name": "Siber-Akıncı — Kurumsal SOC Otomasyonu",
+    "client_sector": "Siber Güvenlik / Finans",
+    "poc_days": 10,
+    "hardware_capex": 120000.0,
+    "setup_cost": 40000.0,
+    "monthly_service_fee": 32000.0,
+    "discount_rate_annual": 0.36,
+    "note": "Air-gapped yerel düğüm üzerinde deterministik MITRE kural süzgeci ve yerel LLM özetleme.",
+    "metrics": [
+      {
+        "label": "Yanlış pozitif alarm inceleme mesaisi",
+        "unit": "analist-saat",
+        "before_monthly": 240.0,
+        "after_monthly": 75.0,
+        "unit_cost": 520.0
+      },
+      {
+        "label": "Olay müdahale ve izolasyon gecikme süresi",
+        "unit": "saat",
+        "before_monthly": 36.0,
+        "after_monthly": 11.0,
+        "unit_cost": 1400.0
+      }
+    ]
+  },
+  {
+    "name": "Q-Optimize — Veri Merkezi Uyku Planlaması",
+    "client_sector": "Veri Merkezi / Enerji",
+    "poc_days": 21,
+    "hardware_capex": 35000.0,
+    "setup_cost": 55000.0,
+    "monthly_service_fee": 24000.0,
+    "discount_rate_annual": 0.30,
+    "note": "Üç zamanlı elektrik tarifesinde Q-learning tabanlı otonom sunucu uyku/uyandırma çizelgeleme.",
+    "metrics": [
+      {
+        "label": "Sunucu kümesi aktif elektrik tüketimi",
+        "unit": "kWh",
+        "before_monthly": 145000.0,
+        "after_monthly": 123250.0,
+        "unit_cost": 4.2
+      },
+      {
+        "label": "Soğutma sistemi ek enerji tüketimi",
+        "unit": "kWh",
+        "before_monthly": 42000.0,
+        "after_monthly": 36960.0,
+        "unit_cost": 4.2
+      }
+    ]
+  }
+]

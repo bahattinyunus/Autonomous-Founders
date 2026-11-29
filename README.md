@@ -26,8 +26,10 @@ Bu repo, teknoloji dünyasındaki "ChatGPT'ye arayüz giydirip zengin olma" sanr
 ```bash
 git clone https://github.com/bahattinyunus/Autonomous-Founders.git
 cd Autonomous-Founders
-python scripts/opportunity_scanner.py      # hangi fırsat PoC'ye değer?
-python projects/q-optimize/optimizer.py    # bir "öncesi / sonrası" raporu üret
+python scripts/founder_cli.py doctor       # sistem ve saha hazırlık kontrolü
+python scripts/founder_cli.py scan         # hangi B2B fırsatı PoC'ye değer?
+python scripts/founder_cli.py roi          # PoC geri ödeme günü ve NPV raporu
+python scripts/founder_cli.py sizer --cameras 4 --llm-b 7   # uç donanım ve 36 ay TCO
 ```
 
 Kurulum yok, `pip install` yok: Python 3.10+ yeterli. Sonra [Bölüm 1](#bolum-1)'den okumaya başla.
@@ -57,10 +59,10 @@ Kurulum yok, `pip install` yok: Python 3.10+ yeterli. Sonra [Bölüm 1](#bolum-1
 
 | # | Bölüm | Ne öğrenirsin? | Repodaki karşılığı |
 | :-: | :--- | :--- | :--- |
-| 1 | [Epistemik Zihniyet ve Fırsat Taraması](#bolum-1) | Gerçek problemi sahada bulmak | [`guides/opportunity-scanning.md`](guides/opportunity-scanning.md), [`scripts/`](scripts) |
-| 2 | [Ürün İnşası ve Mimari](#bolum-2) | MVP ve Edge-Native tasarım | [`manifesto/`](manifesto/manifesto.md) |
-| 3 | [Go-To-Market ve Satış](#bolum-3) | PoC, pilot, nakit akışı | [`guides/entrepreneurship-curriculum.md`](guides/entrepreneurship-curriculum.md) |
-| 4 | [Uygulamalı Deep-Tech Projeleri](#bolum-4) | Çalışan üç referans proje | [`projects/`](projects) |
+| 1 | [Epistemik Zihniyet ve Fırsat Taraması](#bolum-1) | Gerçek problemi sahada bulmak | [`guides/opportunity-scanning.md`](guides/opportunity-scanning.md), [`scripts/opportunity_scanner.py`](scripts/opportunity_scanner.py) |
+| 2 | [Ürün İnşası ve Mimari](#bolum-2) | MVP, Edge-Native tasarım ve donanım boyutlandırma | [`manifesto/manifesto.md`](manifesto/manifesto.md), [`scripts/edge_hardware_sizer.py`](scripts/edge_hardware_sizer.py), [`deploy/`](deploy) |
+| 3 | [Go-To-Market ve Satış](#bolum-3) | PoC, ROI hesabı, pilot ve nakit akışı | [`guides/entrepreneurship-curriculum.md`](guides/entrepreneurship-curriculum.md), [`guides/poc-case-studies.md`](guides/poc-case-studies.md), [`scripts/poc_roi_calculator.py`](scripts/poc_roi_calculator.py) |
+| 4 | [Uygulamalı Deep-Tech Projeleri](#bolum-4) | Çalışan üç referans proje + birleşik CLI | [`projects/`](projects), [`scripts/founder_cli.py`](scripts/founder_cli.py) |
 | 5 | [Otonom Kurucu Kütüphanesi](#bolum-5) | Okuma rotası | — |
 
 Ayrıca: [60 Saniyede Başla](#hizli-baslangic) · [Kurucu Maksimleri](#maksimler) · [Sözlük](#sozluk) · [Repo Yapısı](#repo-yapisi) · [Yol Haritası](#yol-haritasi) · [SSS](#sss) · [Katkı](#katki)
@@ -191,7 +193,7 @@ Müfredatın hedeflediği yığın ([`requirements.txt`](requirements.txt)). Ref
 | **Kalite** | pytest, ruff, GitHub Actions | Bu repodaki CI |
 
 
-📎 Ayrıntı: [Epistemik Teknoloji Felsefesi Manifestosu](manifesto/manifesto.md)
+📎 Ayrıntı: [Epistemik Teknoloji Felsefesi Manifestosu](manifesto/manifesto.md) · Donanım Planlayıcı: [`scripts/edge_hardware_sizer.py`](scripts/edge_hardware_sizer.py) · Air-Gap Kurulum: [`deploy/`](deploy/README.md)
 
 ---
 
@@ -273,7 +275,7 @@ flowchart TD
 
 > Dikkat: Hiçbirinde "yapay zeka" kelimesi geçmiyor.
 
-📎 Ayrıntı: [12 Haftalık Girişimcilik Müfredatı](guides/entrepreneurship-curriculum.md)
+📎 Ayrıntı: [12 Haftalık Girişimcilik Müfredatı](guides/entrepreneurship-curriculum.md) · [Saha PoC Vaka Şablonları](guides/poc-case-studies.md) · ROI Aracı: [`scripts/poc_roi_calculator.py`](scripts/poc_roi_calculator.py)
 
 ---
 
@@ -390,17 +392,23 @@ Her proje, ek paket kurmadan (yalnızca Python 3.10+ standart kütüphanesiyle) 
 git clone https://github.com/bahattinyunus/Autonomous-Founders.git
 cd Autonomous-Founders
 
-python scripts/opportunity_scanner.py             # B2B fırsatlarını puanla ve sırala
-python projects/edge-sentinel/main.py --seed 1    # baret/yelek + yasak bölge denetimi (simülasyon)
-python projects/siber-akinci/agent.py             # örnek loglarda tehdit tespiti
-python projects/q-optimize/optimizer.py           # sunucu uyku planı: öncesi/sonrası raporu
+# Birleşik Kurucu CLI ile tüm araçlar:
+python scripts/founder_cli.py doctor
+python scripts/founder_cli.py scan --markdown
+python scripts/founder_cli.py roi --scenario Edge-Sentinel --markdown
+python scripts/founder_cli.py sizer --cameras 4 --fps 15 --llm-b 7 --fanless
+
+# Projeleri doğrudan veya CLI üzerinden çalıştırma:
+python projects/edge-sentinel/main.py --seed 1 --simulate-hazards
+python projects/siber-akinci/agent.py --firewall ufw
+python projects/q-optimize/optimizer.py --telemetry projects/q-optimize/samples/datacenter_telemetry.csv --benchmark
 ```
 
 | Proje | Şu an çalışan | Henüz yok |
 | :--- | :--- | :--- |
-| Edge-Sentinel | KKD ve yasak bölge analizi, alarm bastırma; simüle tespit akışı | Eğitilmiş KKD modeli, Jetson/TensorRT ölçümü (kamera + YOLO modu yazıldı, sahada denenmedi) |
-| Siber-Akıncı | SSH/web loglarında brute-force, SQLi, path traversal, XSS, keşif taraması; yerel Ollama ile özet | SIEM entegrasyonu, canlı log takibi |
-| Q-Optimize | Simüle veri merkezinde Q-learning ile sunucu uyku planlaması | Gerçek IoT verisi, PPO/DQN |
+| Edge-Sentinel | KKD, yasak bölge, düşme ve hareketsizlik algılama, JSONL olay kaydı, alarm bastırma | Eğitilmiş saha KKD ağırlıkları, Jetson üzerinde gerçek TensorRT gecikme ölçümü |
+| Siber-Akıncı | SSH/web loglarında brute-force, SQLi, traversal, XSS, command injection, SSRF, keşif; `iptables`/`ufw`/`nftables`/`fail2ban` kural üretimi; ArcSight CEF + canlı akış (`follow_lines`); yerel Ollama özeti | Doğrudan SIEM soket/ajan entegrasyonu |
+| Q-Optimize | CSV telemetri + PUE soğutma profili, Q-Learning & Double Q-Learning ve reaktif eşik politikası kıyaslaması | Canlı DCIM/IPMI donanım kontrolü, PPO/DQN sinir ağı politikası |
 
 Testler ve lint:
 
@@ -455,21 +463,25 @@ Tamamı: [Epistemik Teknoloji Felsefesi Manifestosu](manifesto/manifesto.md)
 Autonomous-Founders/
 ├── README.md                      # Müfredatın kendisi (bu dosya)
 ├── manifesto/
-│   └── manifesto.md               # Epistemik Teknoloji Felsefesi
+│   └── manifesto.md               # Epistemik Teknoloji Felsefesi (8 bölüm, 10 maksim)
 ├── guides/
-│   ├── entrepreneurship-curriculum.md   # 12 haftalık program
-│   └── opportunity-scanning.md          # Fırsat tarama rehberi
+│   ├── entrepreneurship-curriculum.md   # 12 haftalık saha icra el kitabı
+│   ├── opportunity-scanning.md          # 5 kriterli fırsat tarama rubriği & mülakat matrisi
+│   └── poc-case-studies.md              # 3 B2B PoC vaka şablonu + mutabakat tutanağı
 ├── assets/                        # WebGL2 3B sahne render görselleri (PNG + SVG)
 ├── scripts/
-│   ├── opportunity_scanner.py     # Ağırlıklı fırsat puanlama
-│   ├── opportunities.json         # Örnek saha gözlemleri
+│   ├── founder_cli.py             # Birleşik Otonom Kurucu CLI (doctor/scan/roi/sizer/...)
+│   ├── opportunity_scanner.py     # Ağırlıklı B2B fırsat puanlama + aksiyon önerisi
+│   ├── poc_roi_calculator.py      # PoC öncesi/sonrası ROI, NPV ve geri ödeme hesaplayıcı
+│   ├── edge_hardware_sizer.py     # Uç donanım boyutlandırma ve Bulut-Uç 36 ay TCO
 │   ├── render_3d_visuals.py       # WebGL2 raymarching ile 3B görsel üretici
 │   └── generate_visuals.py        # İsteğe bağlı Gemini (Nano Banana) görsel üretici
 ├── projects/
-│   ├── edge-sentinel/             # İş güvenliği: KKD + yasak bölge
-│   ├── siber-akinci/              # Log analizi ve tehdit tespiti
-│   └── q-optimize/                # RL ile sunucu uyku planlaması
-├── tests/                         # pytest testleri
+│   ├── edge-sentinel/             # İş güvenliği: KKD, yasak bölge, düşme & hareketsizlik
+│   ├── siber-akinci/              # Log analizi, firewall kural üretimi & SIEM CEF
+│   └── q-optimize/                # CSV telemetri + Q-Learning / Double Q-Learning
+├── deploy/                        # Air-gapped Docker Compose, Dockerfiles & systemd servisi
+├── tests/                         # 80+ pytest birim ve entegrasyon testi
 ├── .github/workflows/ci.yml       # Her push'ta ruff + pytest
 ├── requirements.txt               # Müfredatın hedeflediği tam yığın
 └── requirements-dev.txt           # pytest + ruff
@@ -480,15 +492,17 @@ Autonomous-Founders/
 <a id="yol-haritasi"></a>
 ## 🧱 Yol Haritası
 
-- [x] Müfredat, manifesto ve rehberler
+- [x] Müfredat (12 hafta detaylı el kitabı), genişletilmiş manifesto ve saha rehberleri
 - [x] Üç proje için bağımlılıksız çalışan referans implementasyonlar
-- [x] Fırsat puanlama aracı
-- [x] Testler ve CI
-- [ ] Edge-Sentinel: eğitilmiş KKD modeli, Jetson üzerinde TensorRT ile gecikme ölçümü
-- [ ] Edge-Sentinel: düşme ve hareketsizlik algılama
-- [ ] Siber-Akıncı: canlı log takibi ve SIEM entegrasyonu
-- [ ] Q-Optimize: gerçek IoT verisi, PPO/DQN karşılaştırması
-- [ ] Gerçek bir sahadan PoC vaka çalışması
+- [x] Fırsat puanlama, PoC ROI/NPV hesaplama, uç donanım TCO planlama ve birleşik CLI
+- [x] Edge-Sentinel: düşme ve hareketsizlik algılama + JSONL olay kaydı
+- [x] Siber-Akıncı: canlı akış (`follow_lines`), otomatik firewall kural üretimi ve ArcSight CEF çıktısı
+- [x] Q-Optimize: CSV telemetri + PUE soğutma profili ve Double Q-Learning kıyaslaması
+- [x] Air-gapped Docker Compose, root'suz Dockerfile'lar ve Jetson/Ubuntu `systemd` şablonu
+- [x] 3 referans B2B PoC vaka kurgusu ve mutabakat tutanağı şablonu
+- [x] 80+ pytest testi ve GitHub Actions CI
+- [ ] Edge-Sentinel: eğitilmiş saha KKD ağırlıkları ve Jetson üzerinde gerçek TensorRT gecikme ölçümü
+- [ ] Q-Optimize: canlı IPMI/DCIM güç kontrolü ve PPO/DQN karşılaştırması
 
 ---
 

@@ -13,13 +13,15 @@ import sys
 import urllib.error
 import urllib.request
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import unquote_plus
 
 SEVERITY_ORDER = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+CEF_SEVERITY = {"low": 3, "medium": 5, "high": 8, "critical": 10}
+FIREWALL_BACKENDS = ("iptables", "ufw", "nftables", "fail2ban")
 
 SYSLOG_TS = re.compile(r"^(?P<ts>[A-Z][a-z]{2}\s+\d{1,2} \d{2}:\d{2}:\d{2})")
 SSH_FAIL = re.compile(r"Failed password for (?:invalid user )?(?P<user>\S+) from (?P<ip>\S+)")
@@ -33,6 +35,17 @@ WEB_SIGNATURES = [
     ("path_traversal", "T1083", "Dizin gezinme (path traversal) denemesi",
      re.compile(r"\.\./|\.\.\|/etc/passwd|/proc/self")),
     ("xss", "T1059.007", "XSS denemesi", re.compile(r"<script|onerror\s*=|javascript:")),
+    ("command_injection", "T1059.004", "Komut enjeksiyonu (command injection) denemesi",
+     re.compile(
+         r"(?:;|\|\||&&|\|)\s*(?:/(?:usr/)?s?bin/)?(?:cat|ls|id|whoami|uname|bash|sh|curl|wget|nc)\b"
+         r"|\$\([^)]+\)"
+         r"|`\s*(?:/(?:usr/)?s?bin/)?(?:cat|ls|id|whoami|uname|bash|sh|curl|wget|nc)\b[^`]*`"
+     )),
+    ("ssrf", "T1190", "SSRF (iç ağ / metadata erişimi) denemesi",
+     re.compile(
+         r"\?[^#]*(?:169\.254\.169\.254|metadata\.google\.internal"
+         r"|(?:https?|file|gopher)://(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\]))"
+     )),
 ]
 
 
@@ -179,12 +192,83 @@ def analyze_file(path: str | Path, analyzer: ThreatAnalyzer | None = None) -> li
     return (analyzer or ThreatAnalyzer()).analyze(read_events(path)[0])
 
 
+def follow_lines(lines: Iterable[str], analyzer: ThreatAnalyzer | None = None) -> Iterator[Finding]:
+    """Log satırlarını akış halinde inceler; ilk kez görülen veya kanıtı artan bulguları üretir."""
+    active_analyzer = analyzer or ThreatAnalyzer()
+    events: list[Event] = []
+    seen_counts: dict[tuple[str, str], int] = {}
+    for line in lines:
+        event = parse_line(line)
+        if event is None:
+            continue
+        events.append(event)
+        for finding in active_analyzer.analyze(events):
+            key = (finding.source_ip, finding.kind)
+            if finding.evidence_count > seen_counts.get(key, 0):
+                seen_counts[key] = finding.evidence_count
+                yield finding
+
+
+def generate_firewall_rules(
+    findings: Sequence[Finding],
+    backend: str = "iptables",
+    min_severity: str = "high",
+) -> list[str]:
+    """Eşik ve üzeri önemdeki bulgular için tekilleştirilmiş güvenlik duvarı kuralları üretir."""
+    if backend not in FIREWALL_BACKENDS:
+        raise ValueError(f"Desteklenmeyen firewall backend: {backend}")
+    if min_severity not in SEVERITY_ORDER:
+        raise ValueError(f"Geçersiz önem derecesi: {min_severity}")
+
+    threshold = SEVERITY_ORDER[min_severity]
+    ips = list(dict.fromkeys(f.source_ip for f in findings if SEVERITY_ORDER[f.severity] >= threshold))
+
+    rules: list[str] = []
+    for ip in ips:
+        if backend == "iptables":
+            rules.append(f"iptables -A INPUT -s {ip} -j DROP")
+        elif backend == "ufw":
+            rules.append(f"ufw deny from {ip} to any")
+        elif backend == "nftables":
+            family = "ip6" if ":" in ip else "ip"
+            rules.append(f"nft add rule inet filter input {family} saddr {ip} drop")
+        elif backend == "fail2ban":
+            rules.append(f"fail2ban-client set sshd banip {ip}")
+    return rules
+
+
+def _cef_header(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+
+
+def _cef_ext(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("=", "\\=").replace("\r", " ").replace("\n", " ")
+
+
+def format_cef(finding: Finding) -> str:
+    """Bulguyu standart ArcSight CEF (Common Event Format) satırına dönüştürür."""
+    sev = CEF_SEVERITY.get(finding.severity, 5)
+    ext = (
+        f"src={_cef_ext(finding.source_ip)} "
+        f"cnt={finding.evidence_count} "
+        f"cs1={_cef_ext(finding.mitre)} cs1Label=MITREAttackID "
+        f"cs2={_cef_ext(finding.recommendation)} cs2Label=Recommendation"
+    )
+    return (
+        f"CEF:0|AutonomousFounders|SiberAkinci|1.0|"
+        f"{_cef_header(finding.kind)}|{_cef_header(finding.summary)}|{sev}|{ext}"
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     default_log = Path(__file__).parent / "samples" / "sample_logs.txt"
     parser = argparse.ArgumentParser(description="Siber-Akıncı log analizi")
     parser.add_argument("logfile", nargs="?", default=str(default_log),
                         help="SSH auth ve/veya web erişim logu (varsayılan: örnek log)")
     parser.add_argument("--json", action="store_true", help="Bulguları JSON olarak yaz")
+    parser.add_argument("--cef", action="store_true", help="Bulguları ArcSight CEF formatında yaz")
+    parser.add_argument("--firewall", choices=list(FIREWALL_BACKENDS),
+                        help="Belirtilen güvenlik duvarı için engelleme kuralları üret")
     parser.add_argument("--llm", action="store_true", help="Bulguları yerel Ollama modeline özetlet")
     parser.add_argument("--threshold", type=int, default=5, help="Brute-force eşiği (başarısız deneme)")
     parser.add_argument("--window", type=int, default=60, help="Brute-force penceresi (sn)")
@@ -200,12 +284,19 @@ def main(argv: Sequence[str] | None = None) -> int:
           f"{len(findings)} gerçek tehdit raporlandı.", file=sys.stderr)
     if args.json:
         print(json.dumps([asdict(f) for f in findings], ensure_ascii=False, indent=2))
-    elif not findings:
-        print("Tehdit tespit edilmedi.")
-    else:
+    elif args.cef:
         for f in findings:
-            print(f"[{f.severity.upper():8}] {f.source_ip:15} {f.mitre:10} {f.summary}")
-            print(f"{'':11}-> {f.recommendation}")
+            print(format_cef(f))
+    elif not args.firewall:
+        if not findings:
+            print("Tehdit tespit edilmedi.")
+        else:
+            for f in findings:
+                print(f"[{f.severity.upper():8}] {f.source_ip:15} {f.mitre:10} {f.summary}")
+                print(f"{'':11}-> {f.recommendation}")
+    if args.firewall:
+        for rule in generate_firewall_rules(findings, backend=args.firewall):
+            print(rule)
     if args.llm and findings:
         summary = OllamaClient().summarize(findings)
         print("\n--- LLM Değerlendirmesi ---\n" + summary if summary

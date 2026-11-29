@@ -27,6 +27,17 @@ LABELS = {
     "access": "Erişim",
     "competition": "Rekabet",
 }
+ACTION_HINTS = {
+    "pain": "Saha görüşmelerinde ölçülebilir duruş veya kayıp maliyetini doğrula",
+    "budget": "ROI süresini kısaltacak dar kapsamlı ücretli PoC paketi kurgula",
+    "edge_fit": "Mevcut bulut veya otomasyon altyapısının neden yetmediğini sahada test et",
+    "access": "Sektör entegratörü veya saha referansı üzerinden karar vericiye ulaş",
+    "competition": "Yerel regülasyon, çevrimdışı çalışma veya niş dikey odakla farklılaş",
+}
+
+
+def _normalized_score(key: str, raw: int) -> float:
+    return (raw - 1) / 4 if WEIGHTS[key] > 0 else (5 - raw) / 4
 
 
 @dataclass(frozen=True)
@@ -39,10 +50,7 @@ class Opportunity:
     @property
     def score(self) -> float:
         """0-100 arası normalize edilmiş fırsat skoru."""
-        total = sum(
-            abs(w) * ((self.scores[k] - 1) / 4 if w > 0 else (5 - self.scores[k]) / 4)
-            for k, w in WEIGHTS.items()
-        )
+        total = sum(abs(w) * _normalized_score(k, self.scores[k]) for k, w in WEIGHTS.items())
         return round(100 * total / sum(abs(w) for w in WEIGHTS.values()), 1)
 
     @property
@@ -53,6 +61,19 @@ class Opportunity:
             return "Sahada doğrula"
         return "Ele"
 
+    @property
+    def weakest_criterion(self) -> str:
+        """Skoru en çok aşağı çeken kriter anahtarını döndürür."""
+        return max(
+            WEIGHTS,
+            key=lambda k: abs(WEIGHTS[k]) * (1.0 - _normalized_score(k, self.scores[k])),
+        )
+
+    @property
+    def action_hint(self) -> str:
+        """Zayıf kritere göre saha aksiyon tavsiyesi döndürür."""
+        return ACTION_HINTS[self.weakest_criterion]
+
 
 def load_opportunities(path: str | Path) -> list[Opportunity]:
     items = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -62,8 +83,14 @@ def load_opportunities(path: str | Path) -> list[Opportunity]:
         for key in WEIGHTS:
             if not 1 <= scores.get(key, 0) <= 5:
                 raise ValueError(f"{item['name']}: '{key}' puanı 1-5 arasında olmalı")
-        result.append(Opportunity(item["name"], item["sector"], {k: scores[k] for k in WEIGHTS},
-                                  item.get("note", "")))
+        result.append(
+            Opportunity(
+                item["name"],
+                item["sector"],
+                {k: scores[k] for k in WEIGHTS},
+                item.get("note", ""),
+            )
+        )
     return result
 
 
@@ -73,20 +100,49 @@ def rank(opportunities: Sequence[Opportunity], sector: str | None = None) -> lis
     return sorted(opportunities, key=lambda o: (-o.score, o.name))
 
 
+def format_markdown(opportunities: Sequence[Opportunity]) -> str:
+    lines = [
+        "| # | Fırsat | Sektör | Skor | Karar | Zayıf Kriter | Önerilen Aksiyon |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for i, o in enumerate(opportunities, 1):
+        weakest_label = LABELS[o.weakest_criterion]
+        lines.append(
+            f"| {i} | {o.name} | {o.sector} | {o.score} | {o.verdict} | {weakest_label} | {o.action_hint} |"
+        )
+    return "\n".join(lines)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="B2B fırsat tarayıcı")
     parser.add_argument("file", nargs="?", default=str(Path(__file__).parent / "opportunities.json"))
     parser.add_argument("--sector", help="Yalnızca bu sektörü listele")
+    parser.add_argument("--min-score", type=float, default=None, help="Minimum skor filtresi")
     parser.add_argument("--json", action="store_true", help="Sonucu JSON olarak yaz")
+    parser.add_argument("--markdown", action="store_true", help="Sonucu Markdown tablosu olarak yaz")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
 
     ranked = rank(load_opportunities(args.file), args.sector)
+    if args.min_score is not None:
+        ranked = [o for o in ranked if o.score >= args.min_score]
     if args.json:
-        print(json.dumps(
-            [{"name": o.name, "sector": o.sector, "score": o.score, "verdict": o.verdict, **o.scores}
-             for o in ranked], ensure_ascii=False, indent=2))
+        payload = [
+            {
+                "name": o.name,
+                "sector": o.sector,
+                "score": o.score,
+                "verdict": o.verdict,
+                "weakest": o.weakest_criterion,
+                **o.scores,
+            }
+            for o in ranked
+        ]
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    if args.markdown:
+        print(format_markdown(ranked))
         return 0
     header = "  ".join(f"{LABELS[k]:>7}" for k in WEIGHTS)
     print(f"{'#':>2}  {'Fırsat':44} {'Sektör':14} {header}  {'Skor':>5}  Karar")
