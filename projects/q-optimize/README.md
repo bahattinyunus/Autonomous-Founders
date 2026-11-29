@@ -1,22 +1,24 @@
 # Q-Optimize: Otonom Enerji Tahsis Motoru
 
 ## Proje Vizyonu
-Endüstriyel tesislerin ve veri merkezlerinin enerji tüketimini Reinforcement Learning (RL) kullanarak otonom olarak optimize etmek ve karbon ayak izini azaltmak.
+Endüstriyel tesislerin ve veri merkezlerinin enerji maliyetini Reinforcement Learning (RL) ile otonom olarak düşürmek.
 
 ## Mimari
-- **Model:** PPO (Proximal Policy Optimization) / DQN.
-- **Kütüphaneler:** Stable-Baselines3, Gymnasium, Pandas.
-- **Veri Akışı:** IoT Sensörleri (Yük, Sıcaklık, Fiyat) -> RL Agent -> Cihaz Kontrolü (Aç/Kapat/Kıs).
+- **Ortam (`EnergyEnv`):** 24 saatlik bölüm; üç zamanlı tarife, gürültülü tesis yükü ve kayıplı (%90 verim) bir batarya.
+- **Durum:** (saat, batarya seviyesi). **Aksiyonlar:** Bekle / Şarj / Deşarj. **Ödül:** −(şebekeden çekilen kWh × tarife).
+- **Ajan (`QLearningAgent`):** Tablo tabanlı, epsilon-greedy Q-learning. Yalnızca standart kütüphane.
 
-## Kurulum
+## Kullanım
 ```bash
-cd projects/q-optimize
-pip install -r requirements.txt
-python optimizer.py
+python optimizer.py --episodes 5000 --seed 42 --save q_table.json
 ```
 
-## Temel Özellikler
-- Dinamik yük dengeleme.
-- Kestirimci enerji yönetimi (Predictive Maintenance entegreli).
-- %15-25 arası enerji tasarrufu hedefi.
-- Gerçek zamanlı şebeke fiyat entegrasyonu.
+Çıktı; bataryasız temel maliyeti, öğrenilen politikanın maliyetini ve saatlik planı gösterir. Varsayılan ayarlarla
+simülasyonda yaklaşık **%15** maliyet tasarrufu elde edilir (gece ucuz tarifede şarj, 17:00-22:00 tepe tarifesinde deşarj).
+
+> Bu sonuç sentetik tarife ve yük profiline aittir; gerçek tesis için `tariff` ve `base_demand` fonksiyonları saha verisiyle değiştirilmelidir.
+
+## Yol Haritası
+- [ ] Gerçek sayaç/IoT verisinden ortam üretimi
+- [ ] Gymnasium arayüzü ve PPO/DQN (Stable-Baselines3) karşılaştırması
+- [ ] Canlı şebeke fiyatı entegrasyonu

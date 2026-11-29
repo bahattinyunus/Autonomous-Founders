@@ -21,4 +21,4 @@ Bu dizin, "Autonomous-Founders" vizyonu doğrultusunda geliştirilen, siber-fizi
 - **Dizin:** `projects/q-optimize/`
 
 ---
-*Her proje kendi dizini altında detaylı dokümantasyon ve başlangıç kodlarını barındırır.*
+*Her proje kendi dizininde dokümantasyonu ve bağımlılıksız çalışan bir referans implementasyonu barındırır. Testler: kök dizinde `pytest -q`.*

@@ -1,0 +1,2 @@
+# Kural tabanlı analiz yalnızca standart kütüphaneyi kullanır.
+# --llm seçeneği için yerelde çalışan bir Ollama sunucusu gerekir (https://ollama.com); ek Python paketi gerekmez.

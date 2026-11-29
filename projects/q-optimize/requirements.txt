@@ -1,0 +1,1 @@
+# Yalnızca standart kütüphaneyi kullanır; ek bağımlılık gerekmez.

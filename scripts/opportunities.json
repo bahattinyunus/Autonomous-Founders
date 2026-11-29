@@ -1,0 +1,31 @@
+[
+  {
+    "name": "Fabrikada KKD ve yasak bölge denetimi",
+    "sector": "Üretim",
+    "scores": {"pain": 5, "budget": 4, "edge_fit": 5, "access": 3, "competition": 3},
+    "note": "İş kazası ve duruş maliyeti ölçülebilir; veri tesis dışına çıkamaz."
+  },
+  {
+    "name": "SOC alarm gürültüsünün süzülmesi",
+    "sector": "Siber Güvenlik",
+    "scores": {"pain": 4, "budget": 4, "edge_fit": 4, "access": 2, "competition": 4},
+    "note": "Loglar kurum dışına çıkarılamaz; yerel model avantajı."
+  },
+  {
+    "name": "Tesis enerji yükü ve batarya optimizasyonu",
+    "sector": "Enerji",
+    "scores": {"pain": 4, "budget": 5, "edge_fit": 3, "access": 3, "competition": 2},
+    "note": "Tasarruf doğrudan faturadan kanıtlanır."
+  },
+  {
+    "name": "Depoda palet sayımı ve hasar tespiti",
+    "sector": "Lojistik",
+    "scores": {"pain": 3, "budget": 3, "edge_fit": 4, "access": 4, "competition": 3}
+  },
+  {
+    "name": "Genel amaçlı sohbet botu arayüzü",
+    "sector": "B2C",
+    "scores": {"pain": 2, "budget": 1, "edge_fit": 1, "access": 5, "competition": 5},
+    "note": "API wrapper; karşılaştırma için eklenmiştir."
+  }
+]

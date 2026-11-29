@@ -52,7 +52,7 @@ This project provides a complete roadmap from **0 to 1**, emphasizing local inte
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/your-username/Autonomous-Founders.git
+   git clone https://github.com/bahattinyunus/Autonomous-Founders.git
    cd Autonomous-Founders
    ```
 
@@ -62,15 +62,13 @@ This project provides a complete roadmap from **0 to 1**, emphasizing local inte
    source venv/bin/activate  # Windows: venv\Scripts\activate
    ```
 
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+3. **Run it.** The reference implementations and the scanner use only the Python standard library, so nothing else is required for the default (simulation / rule-based) modes.
 
-4. **Initialize sub-projects:**
+4. **Optional extras:**
    ```bash
-   # For Edge-Sentinel
-   cd projects/edge-sentinel && pip install -r requirements.txt
+   pip install -r requirements-dev.txt                    # pytest + ruff
+   pip install -r projects/edge-sentinel/requirements.txt  # real camera + YOLO mode
+   pip install -r requirements.txt                         # full deep-tech stack (torch, transformers, ...)
    ```
 
 ---
@@ -78,15 +76,24 @@ This project provides a complete roadmap from **0 to 1**, emphasizing local inte
 ## 💡 Usage Guidelines
 
 ### 1. Market Analysis
-Run the opportunity scanner to identify high-potential B2B sectors:
+Score and rank B2B opportunities (pain, budget, edge fit, access, competition) from `scripts/opportunities.json` or your own file:
 ```bash
 python scripts/opportunity_scanner.py
+python scripts/opportunity_scanner.py my_field_notes.json --sector Enerji --json
 ```
 
-### 2. Running Autonomous Agents
-Each project in the `projects/` directory is self-contained. For example, to start the Cyber-Sentinel agent:
+### 2. Running the Projects
+Each project in `projects/` is a self-contained, runnable reference implementation:
 ```bash
-python projects/siber-akinci/agent.py
+# Edge-Sentinel: PPE + forbidden-zone analysis on a simulated detection stream
+python projects/edge-sentinel/main.py --frames 100 --seed 1
+
+# Siber-Akıncı: detect brute force, SQLi, traversal, XSS and recon in SSH/web logs
+python projects/siber-akinci/agent.py                       # bundled sample log
+python projects/siber-akinci/agent.py /var/log/auth.log --json --fail-on high
+
+# Q-Optimize: train a Q-learning agent for battery/tariff arbitrage and compare to baseline
+python projects/q-optimize/optimizer.py --episodes 5000
 ```
 
 ### 3. Studying the Curriculum
@@ -98,9 +105,9 @@ Navigate to `guides/` to explore the structured entrepreneurship roadmap and tec
 
 System-wide settings can be configured via environment variables or project-specific `.env` files.
 
-- `AI_MODEL_PATH`: Path to local model weights (e.g., `.pt`, `.onnx`).
-- `EDGE_DEVICE_TYPE`: `jetson`, `tpu`, or `cpu`.
-- `LOG_LEVEL`: `INFO`, `DEBUG`, or `ERROR`.
+- `AI_MODEL_PATH`: Path to local YOLO weights for Edge-Sentinel's camera mode (same as `--model`).
+- `LOG_LEVEL`: `INFO`, `DEBUG`, or `ERROR` (Edge-Sentinel).
+- `OLLAMA_HOST` / `OLLAMA_MODEL`: Local LLM endpoint and model for Siber-Akıncı's `--llm` option (default `http://localhost:11434`, `llama3`).
 
 Refer to individual project `README.md` files in `projects/` for detailed configuration options.
 
@@ -108,7 +115,7 @@ Refer to individual project `README.md` files in `projects/` for detailed config
 
 ## 📦 Dependency Requirements
 
-The framework relies on several core libraries:
+The default modes of all projects run on the standard library alone. The broader stack targeted by the curriculum:
 - **Core AI:** `torch`, `torchvision`, `ultralytics`
 - **LLM Stack:** `transformers`, `langchain`, `bitsandbytes`
 - **Optimization:** `gymnasium`, `stable-baselines3`
@@ -118,9 +125,22 @@ See [requirements.txt](requirements.txt) for the full list of versions.
 
 ---
 
+## 🧪 Testing
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+ruff check .
+```
+
+The same checks run on every push and pull request via GitHub Actions (`.github/workflows/ci.yml`).
+
+---
+
 ## ⚠️ Limitations & Troubleshooting
 
 ### Known Limitations
+- **Reference Implementations:** Edge-Sentinel's camera mode needs a YOLO model trained on `person` / `helmet` / `vest` classes (not bundled) and has only been exercised in simulation. Siber-Akıncı's detection is rule-based; the LLM only summarizes findings. Q-Optimize runs on a simulated tariff and load profile.
 - **Hardware Dependency:** Local LLM agents require significant VRAM (min 8GB-16GB for 7B models).
 - **Edge Performance:** TensorRT optimization is mandatory for real-time vision on Jetson devices.
 - **Air-gapped Sync:** Initial model downloads require an internet connection.

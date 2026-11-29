@@ -36,3 +36,9 @@ data/
 models/*.pth
 models/*.onnx
 models/*.engine
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+venv/
+.venv/
