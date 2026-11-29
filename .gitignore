@@ -38,6 +38,9 @@ models/*.onnx
 models/*.engine
 
 # Tooling
+.env
+.env.*
+!.env.example
 .pytest_cache/
 .ruff_cache/
 venv/

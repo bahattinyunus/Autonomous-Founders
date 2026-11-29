@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Autonomous-Founders: Bilişim ve Deep-Tech Girişimciliği Müfredatı" width="100%">
+<img src="assets/banner.png" alt="Autonomous-Founders: Bilişim ve Deep-Tech Girişimciliği Müfredatı" width="100%">
 
 **Kod yazan değil, ekosistem tasarlayan kurucular için 0'dan 1'e Eğitim ve İcra rehberi.**
 
@@ -287,9 +287,9 @@ Aşağıdaki projeler, basit "API Wrapper" konseptlerinden sıyrılmış, C/C++,
 3. **[Q-Optimize](projects/q-optimize) (Enerji Tahsis Motoru):** Büyük veri merkezleri veya üretim hatlarında IoT sensörlerinden anlık veri alıp, Pekiştirmeli Öğrenme (Reinforcement Learning) ile hangi sunucunun uyku moduna geçeceğini otonom hesaplayan enerji optimizasyon yazılımı.
 
 <p align="center">
-  <a href="projects/edge-sentinel"><img src="assets/edge-sentinel.svg" alt="Edge-Sentinel: Otonom İş Güvenliği Ağı" width="100%"></a>
-  <a href="projects/siber-akinci"><img src="assets/siber-akinci.svg" alt="Siber-Akıncı: Otonom Tehdit İstihbarat Ajanı" width="100%"></a>
-  <a href="projects/q-optimize"><img src="assets/q-optimize.svg" alt="Q-Optimize: Otonom Enerji Tahsis Motoru" width="100%"></a>
+  <a href="projects/edge-sentinel"><img src="assets/edge-sentinel.png" alt="Edge-Sentinel: Otonom İş Güvenliği Ağı" width="100%"></a>
+  <a href="projects/siber-akinci"><img src="assets/siber-akinci.png" alt="Siber-Akıncı: Otonom Tehdit İstihbarat Ajanı" width="100%"></a>
+  <a href="projects/q-optimize"><img src="assets/q-optimize.png" alt="Q-Optimize: Otonom Enerji Tahsis Motoru" width="100%"></a>
 </p>
 
 ### Girişim Kartları
@@ -459,10 +459,12 @@ Autonomous-Founders/
 ├── guides/
 │   ├── entrepreneurship-curriculum.md   # 12 haftalık program
 │   └── opportunity-scanning.md          # Fırsat tarama rehberi
-├── assets/                        # Banner ve proje görselleri (SVG)
+├── assets/                        # WebGL2 3B sahne render görselleri (PNG + SVG)
 ├── scripts/
 │   ├── opportunity_scanner.py     # Ağırlıklı fırsat puanlama
-│   └── opportunities.json         # Örnek saha gözlemleri
+│   ├── opportunities.json         # Örnek saha gözlemleri
+│   ├── render_3d_visuals.py       # WebGL2 raymarching ile 3B görsel üretici
+│   └── generate_visuals.py        # İsteğe bağlı Gemini (Nano Banana) görsel üretici
 ├── projects/
 │   ├── edge-sentinel/             # İş güvenliği: KKD + yasak bölge
 │   ├── siber-akinci/              # Log analizi ve tehdit tespiti

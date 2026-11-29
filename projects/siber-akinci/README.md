@@ -1,4 +1,4 @@
-<img src="../../assets/siber-akinci.svg" alt="Siber-Akıncı" width="100%">
+<img src="../../assets/siber-akinci.png" alt="Siber-Akıncı" width="100%">
 
 # Siber-Akıncı: Otonom Tehdit İstihbarat Ajanı
 

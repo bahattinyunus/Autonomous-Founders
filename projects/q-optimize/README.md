@@ -1,4 +1,4 @@
-<img src="../../assets/q-optimize.svg" alt="Q-Optimize" width="100%">
+<img src="../../assets/q-optimize.png" alt="Q-Optimize" width="100%">
 
 # Q-Optimize: Otonom Enerji Tahsis Motoru
 

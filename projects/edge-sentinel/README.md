@@ -1,4 +1,4 @@
-<img src="../../assets/edge-sentinel.svg" alt="Edge-Sentinel" width="100%">
+<img src="../../assets/edge-sentinel.png" alt="Edge-Sentinel" width="100%">
 
 # Edge-Sentinel: Otonom Endüstriyel İş Güvenliği Ağı
 
