@@ -286,6 +286,33 @@ def format_cef(finding: Finding) -> str:
     )
 
 
+def format_markdown_report(findings: Sequence[Finding], line_count: int, event_count: int) -> str:
+    """SOC yönetimi için MITRE ATT&CK özetli Türkçe Markdown olay raporu üretir."""
+    lines = [
+        "# Siber-Akıncı SOC Olay Özeti",
+        "",
+        f"- **İncelenen Log Satırı:** {line_count}",
+        f"- **Ayrıştırılan Olay:** {event_count}",
+        f"- **Tespit Edilen Gerçek Tehdit:** {len(findings)}",
+        "",
+    ]
+    if not findings:
+        lines.append("Tehdit tespit edilmedi.")
+        return "\n".join(lines)
+    lines.extend(
+        [
+            "| Seviye | Kaynak IP | MITRE ATT&CK | Kanıt | Özet | Önerilen Müdahale |",
+            "| :--- | :--- | :--- | ---: | :--- | :--- |",
+        ]
+    )
+    for f in findings:
+        lines.append(
+            f"| **{f.severity.upper()}** | `{f.source_ip}` | `{f.mitre}` | "
+            f"{f.evidence_count} | {f.summary} | {f.recommendation} |"
+        )
+    return "\n".join(lines)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     default_log = Path(__file__).parent / "samples" / "sample_logs.txt"
     parser = argparse.ArgumentParser(description="Siber-Akıncı log analizi")
@@ -294,6 +321,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     output_group = parser.add_mutually_exclusive_group()
     output_group.add_argument("--json", action="store_true", help="Bulguları JSON olarak yaz")
     output_group.add_argument("--cef", action="store_true", help="Bulguları ArcSight CEF formatında yaz")
+    output_group.add_argument("--report-md", action="store_true", help="SOC özetini Markdown raporu olarak yaz")
     parser.add_argument("--firewall", choices=list(FIREWALL_BACKENDS),
                         help="Belirtilen güvenlik duvarı için engelleme kuralları üret")
     parser.add_argument("--llm", action="store_true", help="Bulguları yerel Ollama modeline özetlet")
@@ -327,6 +355,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif args.cef:
         for f in findings:
             print(format_cef(f))
+    elif args.report_md:
+        print(format_markdown_report(findings, line_count, len(events)))
     elif not args.firewall:
         if not findings:
             print("Tehdit tespit edilmedi.")

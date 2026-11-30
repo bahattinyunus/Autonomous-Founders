@@ -262,3 +262,13 @@ def test_cli_main_flags_and_events_jsonl(sentinel, tmp_path):
     assert all(
         {"timestamp", "frame", "kind", "zone", "bbox", "message"} <= set(rec.keys()) for rec in records
     )
+
+
+def test_cli_report_json(sentinel, tmp_path):
+    report_path = tmp_path / "shift_report.json"
+    sentinel.main(["--frames", "30", "--interval", "0", "--seed", "1", "--report-json", str(report_path)])
+    assert report_path.exists()
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    assert data["frames"] == 30
+    assert "avg_latency_ms" in data
+    assert "violations_by_kind" in data

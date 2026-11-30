@@ -24,10 +24,12 @@ def sizer():
 def test_bundled_catalog_has_expected_devices(sizer):
     catalog = sizer.load_catalog()
     names = [d.name for d in catalog]
-    assert len(catalog) == 6
+    assert len(catalog) == 8
     assert "Raspberry Pi 5 + Hailo-8L" in names
+    assert "Raspberry Pi 5 + Hailo-8 (26 TOPS)" in names
     assert "NVIDIA Jetson Orin Nano 8GB" in names
     assert "NVIDIA Jetson Orin NX 16GB" in names
+    assert "Advantech MIC-711 Orin NX 16GB IP65" in names
     assert "NVIDIA Jetson AGX Orin 64GB" in names
     assert "Endüstriyel Mini-PC RTX 4060 Ti 16GB" in names
     assert "Yerel SOC Sunucusu 2x RTX 4090 48GB" in names
@@ -84,7 +86,11 @@ def test_power_budget_and_fanless_filters(sizer):
         sizer.Workload(cameras=2, fps=15, llm_params_b=0.0, max_power_watts=20),
     )
     assert all(c.device.tdp_watts <= 20 for c in low_power)
-    assert {c.name for c in low_power} == {"Raspberry Pi 5 + Hailo-8L", "NVIDIA Jetson Orin Nano 8GB"}
+    assert {c.name for c in low_power} == {
+        "Raspberry Pi 5 + Hailo-8L",
+        "Raspberry Pi 5 + Hailo-8 (26 TOPS)",
+        "NVIDIA Jetson Orin Nano 8GB",
+    }
 
     tight_budget = sizer.plan_hardware(
         sizer.Workload(cameras=2, fps=15, llm_params_b=0.0, max_budget_usd=200.0),

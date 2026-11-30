@@ -273,3 +273,10 @@ def test_bruteforce_success_respects_window(akinci):
     ]
     findings = akinci.ThreatAnalyzer(bruteforce_threshold=5, window_seconds=60).analyze(events)
     assert not any(f.kind == "bruteforce_success" for f in findings)
+
+
+def test_cli_report_md(akinci, capsys):
+    assert akinci.main([str(SAMPLE), "--report-md"]) == 0
+    md = capsys.readouterr().out
+    assert "# Siber-Akıncı SOC Olay Özeti" in md
+    assert "T1110" in md

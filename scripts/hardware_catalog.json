@@ -9,6 +9,15 @@
     "notes": "Hafif görüntü işleme (1-2 kamera YOLOv8n); yerel LLM çıkarımı için uygun değil."
   },
   {
+    "name": "Raspberry Pi 5 + Hailo-8 (26 TOPS)",
+    "tops_int8": 26.0,
+    "memory_gb": 8.0,
+    "tdp_watts": 14,
+    "price_usd": 225.0,
+    "fanless": true,
+    "notes": "4 kameraya kadar düşük güçte YOLOv8n/s çıkarımı için kompakt NPU düğümü."
+  },
+  {
     "name": "NVIDIA Jetson Orin Nano 8GB",
     "tops_int8": 40.0,
     "memory_gb": 8.0,
@@ -25,6 +34,15 @@
     "price_usd": 890.0,
     "fanless": true,
     "notes": "Tozlu fabrika sahasında fansız çoklu kamera ve 7B INT4 otonom ajan çıkarımı için ideal."
+  },
+  {
+    "name": "Advantech MIC-711 Orin NX 16GB IP65",
+    "tops_int8": 100.0,
+    "memory_gb": 16.0,
+    "tdp_watts": 25,
+    "price_usd": 1350.0,
+    "fanless": true,
+    "notes": "Toz, nem ve 55°C pano sıcaklığına dayanıklı endüstriyel fansız saha kasası."
   },
   {
     "name": "NVIDIA Jetson AGX Orin 64GB",

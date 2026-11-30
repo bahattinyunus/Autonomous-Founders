@@ -70,3 +70,11 @@ def test_roi_and_sizer_subcommands(founder_cli, capsys):
     sizer_data = json.loads(capsys.readouterr().out)
     assert sizer_data["recommended"]
 
+
+def test_price_and_audit_subcommands(founder_cli, capsys):
+    assert founder_cli.main(["price", "--json"]) == 0
+    assert len(json.loads(capsys.readouterr().out)) == 3
+
+    assert founder_cli.main(["audit", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["score_pct"] == 100.0
+

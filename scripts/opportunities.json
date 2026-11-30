@@ -23,6 +23,24 @@
     "scores": {"pain": 3, "budget": 3, "edge_fit": 4, "access": 4, "competition": 3}
   },
   {
+    "name": "CNC mil titreşimi ve takım aşınma uyarısı",
+    "sector": "Üretim",
+    "scores": {"pain": 5, "budget": 4, "edge_fit": 5, "access": 3, "competition": 2},
+    "note": "Kırılan takım ve hurda parça maliyeti doğrudan ölçülür; yüksek frekanslı yerel FFT gerekir."
+  },
+  {
+    "name": "Soğuk zincir depo kapısı ve kompresör anomalisi",
+    "sector": "Soğuk Lojistik",
+    "scores": {"pain": 4, "budget": 4, "edge_fit": 4, "access": 4, "competition": 2},
+    "note": "Tek soğutma arızasında ürün bozulma maliyeti çok yüksek; yerel alarm şart."
+  },
+  {
+    "name": "Liman/depo içi AGV ve forklift çarpışma önleme",
+    "sector": "Lojistik",
+    "scores": {"pain": 5, "budget": 4, "edge_fit": 5, "access": 2, "competition": 3},
+    "note": "Milisaniye gecikme sınırı nedeniyle bulut imkansız; saha entegrasyon izni kritik."
+  },
+  {
     "name": "Genel amaçlı sohbet botu arayüzü",
     "sector": "B2C",
     "scores": {"pain": 2, "budget": 1, "edge_fit": 1, "access": 5, "competition": 5},

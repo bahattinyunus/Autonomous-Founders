@@ -463,6 +463,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         help="always_on, reactive, q_learning ve double_q politikalarını karşılaştır",
     )
     parser.add_argument("--save", help="Öğrenilen Q-tablosunu JSON olarak kaydet")
+    parser.add_argument("--export-plan", help="24 saatlik uyku planı ve karbon tasarrufunu JSON olarak kaydet")
+    parser.add_argument("--co2-kg-per-kwh", type=float, default=0.42, help="kWh başına CO2 emisyonu (kg)")
     args = parser.parse_args(argv)
     if args.episodes < 1:
         parser.error("--episodes en az 1 olmalı")
@@ -522,13 +524,45 @@ def main(argv: Sequence[str] | None = None) -> None:
     for name, r in (("Tüm sunucular açık", baseline), (policy_label, optimized)):
         print(f"{name:24}{r['cost']:9.2f}{r['energy_kwh']:12.1f}{r['unserved_pct']:20.2f}%")
     savings = 100 * (baseline["cost"] - optimized["cost"]) / baseline["cost"] if baseline["cost"] > 0 else 0.0
-    print(f"\nMaliyet tasarrufu: %{savings:.1f}")
+    saved_kwh = max(0.0, baseline["energy_kwh"] - optimized["energy_kwh"])
+    saved_co2 = saved_kwh * max(0.0, args.co2_kg_per_kwh)
+    print(f"\nMaliyet tasarrufu: %{savings:.1f} | Günlük CO2 azaltımı: {saved_co2:.1f} kg")
     print("\nSaat   Tarife  Yük  Aksiyon  Aktif / Uykuda")
+    plan_rows: list[dict[str, object]] = []
     for hour, action, active in daily_schedule(agent, **env_kwargs):
         bar = "#" * active + "." * (args.servers - active)
         hour_tariff = telemetry[hour].tariff if telemetry is not None else tariff(hour)
         hour_demand = telemetry[hour].demand if telemetry is not None else base_demand(hour)
         print(f"{hour:02d}:00  {hour_tariff:.2f}   {hour_demand:4.0f} {ACTION_NAMES[action]:8} {bar}")
+        plan_rows.append(
+            {
+                "hour": hour,
+                "tariff": hour_tariff,
+                "demand": hour_demand,
+                "action": ACTION_NAMES[action],
+                "active_servers": active,
+                "sleeping_servers": args.servers - active,
+            }
+        )
+    if args.export_plan:
+        out_plan = Path(args.export_plan)
+        out_plan.parent.mkdir(parents=True, exist_ok=True)
+        out_plan.write_text(
+            json.dumps(
+                {
+                    "algo": args.algo,
+                    "servers": args.servers,
+                    "cost_savings_pct": round(savings, 2),
+                    "daily_energy_saved_kwh": round(saved_kwh, 2),
+                    "daily_co2_saved_kg": round(saved_co2, 2),
+                    "schedule": plan_rows,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        print(f"\nPlan dışa aktarıldı: {args.export_plan}")
     if args.save:
         agent.save(args.save)
         print(f"\nQ-tablosu kaydedildi: {args.save}")

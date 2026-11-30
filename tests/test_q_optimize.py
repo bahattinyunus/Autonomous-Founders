@@ -249,3 +249,7 @@ def test_greedy_does_not_mutate_q_and_zero_demand_eval(qopt, tmp_path):
     nested_save = tmp_path / "nested" / "dir" / "q.json"
     qopt.main(["--episodes", "20", "--benchmark", "--save", str(nested_save)])
     assert nested_save.exists()
+
+    plan_file = tmp_path / "plan.json"
+    qopt.main(["--episodes", "50", "--export-plan", str(plan_file), "--co2-kg-per-kwh", "0.5"])
+    assert plan_file.exists()

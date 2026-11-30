@@ -28,7 +28,9 @@ git clone https://github.com/bahattinyunus/Autonomous-Founders.git
 cd Autonomous-Founders
 python scripts/founder_cli.py doctor       # sistem ve saha hazırlık kontrolü
 python scripts/founder_cli.py scan         # hangi B2B fırsatı PoC'ye değer?
+python scripts/founder_cli.py audit        # 7 kapılı saha PoC hazırlık denetimi
 python scripts/founder_cli.py roi          # PoC geri ödeme günü ve NPV raporu
+python scripts/founder_cli.py price        # Hibrit, HaaS ve tasarruf paylaşımı teklifleri
 python scripts/founder_cli.py sizer --cameras 4 --llm-b 7   # uç donanım ve 36 ay TCO
 ```
 
@@ -60,8 +62,8 @@ Kurulum yok, `pip install` yok: Python 3.10+ yeterli. Sonra [Bölüm 1](#bolum-1
 | # | Bölüm | Ne öğrenirsin? | Repodaki karşılığı |
 | :-: | :--- | :--- | :--- |
 | 1 | [Epistemik Zihniyet ve Fırsat Taraması](#bolum-1) | Gerçek problemi sahada bulmak | [`guides/opportunity-scanning.md`](guides/opportunity-scanning.md), [`scripts/opportunity_scanner.py`](scripts/opportunity_scanner.py) |
-| 2 | [Ürün İnşası ve Mimari](#bolum-2) | MVP, Edge-Native tasarım ve donanım boyutlandırma | [`manifesto/manifesto.md`](manifesto/manifesto.md), [`scripts/edge_hardware_sizer.py`](scripts/edge_hardware_sizer.py), [`deploy/`](deploy/README.md) |
-| 3 | [Go-To-Market ve Satış](#bolum-3) | PoC, ROI hesabı, pilot ve nakit akışı | [`guides/entrepreneurship-curriculum.md`](guides/entrepreneurship-curriculum.md), [`guides/poc-case-studies.md`](guides/poc-case-studies.md), [`scripts/poc_roi_calculator.py`](scripts/poc_roi_calculator.py) |
+| 2 | [Ürün İnşası ve Mimari](#bolum-2) | MVP, Edge-Native tasarım ve donanım boyutlandırma | [`manifesto/manifesto.md`](manifesto/manifesto.md), [`guides/edge-field-engineering.md`](guides/edge-field-engineering.md), [`scripts/edge_hardware_sizer.py`](scripts/edge_hardware_sizer.py), [`deploy/`](deploy/README.md) |
+| 3 | [Go-To-Market ve Satış](#bolum-3) | PoC, ROI hesabı, fiyatlandırma, itiraz yönetimi ve nakit akışı | [`guides/entrepreneurship-curriculum.md`](guides/entrepreneurship-curriculum.md), [`guides/b2b-sales-playbook.md`](guides/b2b-sales-playbook.md), [`guides/poc-case-studies.md`](guides/poc-case-studies.md), [`scripts/poc_roi_calculator.py`](scripts/poc_roi_calculator.py), [`scripts/b2b_pricing_modeler.py`](scripts/b2b_pricing_modeler.py) |
 | 4 | [Uygulamalı Deep-Tech Projeleri](#bolum-4) | Çalışan üç referans proje + birleşik CLI | [`projects/`](projects/README.md), [`scripts/founder_cli.py`](scripts/founder_cli.py) |
 | 5 | [Otonom Kurucu Kütüphanesi](#bolum-5) | Okuma rotası | — |
 
@@ -467,16 +469,20 @@ Autonomous-Founders/
 ├── guides/
 │   ├── entrepreneurship-curriculum.md   # 12 haftalık saha icra el kitabı
 │   ├── opportunity-scanning.md          # 5 kriterli fırsat tarama rubriği & mülakat matrisi
-│   └── poc-case-studies.md              # 3 B2B PoC vaka şablonu + mutabakat tutanağı
+│   ├── poc-case-studies.md              # 3 B2B PoC vaka şablonu + mutabakat tutanağı
+│   ├── b2b-sales-playbook.md            # B2B satış, itiraz yönetimi & fiyatlandırma el kitabı
+│   └── edge-field-engineering.md        # Saha kurulum, PoE/UPS, termal tasarım & SAT protokolü
 ├── assets/                        # Nano Banana AI görselleri (PNG) + SVG bannerlar
 ├── scripts/
-│   ├── founder_cli.py             # Birleşik Otonom Kurucu CLI (doctor/scan/roi/sizer/...)
+│   ├── founder_cli.py             # Birleşik Otonom Kurucu CLI (doctor/scan/audit/roi/price/sizer/...)
 │   ├── opportunity_scanner.py     # Ağırlıklı B2B fırsat puanlama + aksiyon önerisi
-│   ├── opportunities.json         # Varsayılan B2B fırsat havuzu
+│   ├── opportunities.json         # Varsayılan 8 kalemlik B2B fırsat havuzu
+│   ├── poc_readiness_audit.py     # 7 kapılı saha PoC hazırlık ve risk denetçisi
 │   ├── poc_roi_calculator.py      # PoC öncesi/sonrası ROI, NPV ve geri ödeme hesaplayıcı
 │   ├── poc_scenarios.json         # PoC ROI senaryo tanımları
+│   ├── b2b_pricing_modeler.py     # Hibrit / HaaS / Tasarruf Paylaşımı B2B teklif modelleyici
 │   ├── edge_hardware_sizer.py     # Uç donanım boyutlandırma ve Bulut-Uç 36 ay TCO
-│   ├── hardware_catalog.json      # Uç donanım kataloğu
+│   ├── hardware_catalog.json      # Uç donanım kataloğu (8 cihaz profili)
 │   ├── render_3d_visuals.py       # WebGL2 raymarching ile 3B görsel üretici
 │   └── generate_visuals.py        # İsteğe bağlı Gemini (Nano Banana) görsel üretici
 ├── projects/
@@ -502,10 +508,11 @@ Autonomous-Founders/
 
 - [x] Müfredat (12 hafta detaylı el kitabı), genişletilmiş manifesto ve saha rehberleri
 - [x] Üç proje için bağımlılıksız çalışan referans implementasyonlar
-- [x] Fırsat puanlama, PoC ROI/NPV hesaplama, uç donanım TCO planlama ve birleşik CLI
-- [x] Edge-Sentinel: düşme ve hareketsizlik algılama + JSONL olay kaydı
-- [x] Siber-Akıncı: canlı akış (`follow_lines`), otomatik firewall kural üretimi ve ArcSight CEF çıktısı
-- [x] Q-Optimize: CSV telemetri + PUE soğutma profili ve Double Q-Learning kıyaslaması
+- [x] Fırsat puanlama, PoC hazırlık denetimi (`audit`), PoC ROI/NPV, B2B teklif modelleme (`price`), uç donanım TCO ve birleşik CLI
+- [x] B2B satış / itiraz yönetimi el kitabı ve uç donanım saha mühendisliği (SAT) rehberi
+- [x] Edge-Sentinel: düşme ve hareketsizlik algılama + JSONL olay kaydı + vardiya özet raporu (`--report-json`)
+- [x] Siber-Akıncı: canlı akış (`follow_lines`), otomatik firewall kural üretimi, ArcSight CEF ve MITRE Markdown raporu (`--report-md`)
+- [x] Q-Optimize: CSV telemetri + PUE soğutma profili, Double Q-Learning kıyaslaması ve karbon/plan dışa aktarma (`--export-plan`)
 - [x] Air-gapped Docker Compose, root'suz Dockerfile'lar ve Jetson/Ubuntu `systemd` şablonu
 - [x] 3 referans B2B PoC vaka kurgusu ve mutabakat tutanağı şablonu
 - [x] 80+ pytest testi ve GitHub Actions CI

@@ -38,6 +38,16 @@ SUBCOMMAND_TARGETS: dict[str, tuple[str, Path, str]] = {
         REPO_ROOT / "scripts" / "edge_hardware_sizer.py",
         "Kamera ve yerel LLM iş yükü için uç donanım ve TCO planla",
     ),
+    "price": (
+        "founder_b2b_pricing_modeler",
+        REPO_ROOT / "scripts" / "b2b_pricing_modeler.py",
+        "Hibrit, HaaS ve tasarruf paylaşımı B2B teklif paketleri üret",
+    ),
+    "audit": (
+        "founder_poc_readiness_audit",
+        REPO_ROOT / "scripts" / "poc_readiness_audit.py",
+        "Saha PoC öncesi 7 kapılı hazırlık ve risk denetimi yap",
+    ),
     "sentinel": (
         "founder_edge_sentinel",
         REPO_ROOT / "projects" / "edge-sentinel" / "main.py",
@@ -63,6 +73,8 @@ REQUIRED_PATHS: tuple[tuple[str, Path], ...] = (
     ("data:opportunities.json", REPO_ROOT / "scripts" / "opportunities.json"),
     ("data:poc_scenarios.json", REPO_ROOT / "scripts" / "poc_scenarios.json"),
     ("data:hardware_catalog.json", REPO_ROOT / "scripts" / "hardware_catalog.json"),
+    ("tool:b2b_pricing_modeler.py", REPO_ROOT / "scripts" / "b2b_pricing_modeler.py"),
+    ("tool:poc_readiness_audit.py", REPO_ROOT / "scripts" / "poc_readiness_audit.py"),
     ("entry:edge-sentinel", REPO_ROOT / "projects" / "edge-sentinel" / "main.py"),
     ("entry:siber-akinci", REPO_ROOT / "projects" / "siber-akinci" / "agent.py"),
     ("entry:q-optimize", REPO_ROOT / "projects" / "q-optimize" / "optimizer.py"),

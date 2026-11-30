@@ -375,6 +375,9 @@ class EdgeSentinel:
         self.frames = 0
         self.alarm_count = 0
         self.total_latency = 0.0
+        self.max_latency_ms = 0.0
+        self.violations_by_kind: dict[str, int] = {}
+        self.violations_by_zone: dict[str, int] = {}
 
     def _write_events(self, raised: Sequence[Violation]) -> None:
         if self.events_jsonl is None or not raised:
@@ -400,13 +403,29 @@ class EdgeSentinel:
         if self.immobility is not None:
             violations.extend(self.immobility.update(detections))
         raised = self.alarms.filter(violations)
-        self.total_latency += time.perf_counter() - start
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+        self.total_latency += elapsed_ms / 1000.0
+        self.max_latency_ms = max(self.max_latency_ms, elapsed_ms)
         self.frames += 1
         self.alarm_count += len(raised)
         for v in raised:
+            self.violations_by_kind[v.kind] = self.violations_by_kind.get(v.kind, 0) + 1
+            if v.zone:
+                self.violations_by_zone[v.zone] = self.violations_by_zone.get(v.zone, 0) + 1
             self.on_alarm(v)
         self._write_events(raised)
         return raised
+
+    def summary(self) -> dict[str, object]:
+        """Vardiya / oturum sonu İSG denetim özetini döndürür."""
+        return {
+            "frames": self.frames,
+            "alarm_count": self.alarm_count,
+            "avg_latency_ms": round(self.avg_latency_ms, 3),
+            "max_latency_ms": round(self.max_latency_ms, 3),
+            "violations_by_kind": dict(self.violations_by_kind),
+            "violations_by_zone": dict(self.violations_by_zone),
+        }
 
     @property
     def avg_latency_ms(self) -> float:
@@ -452,6 +471,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--interval", type=float, default=0.05, help="Simülasyonda kareler arası bekleme (sn)")
     parser.add_argument("--cooldown", type=float, default=5.0, help="Aynı alarmın tekrar süresi (sn)")
     parser.add_argument("--events-jsonl", help="Yükseltilen alarmların yazılacağı JSONL dosya yolu")
+    parser.add_argument("--report-json", help="Vardiya sonu özet raporunu JSON olarak kaydet")
     parser.add_argument("--no-fall-check", action="store_true", help="Düşme algılamayı devre dışı bırak")
     parser.add_argument(
         "--idle-frames",
@@ -495,6 +515,10 @@ def main(argv: Sequence[str] | None = None) -> None:
             detector, analyzer, alarms, immobility=immobility, events_jsonl=args.events_jsonl
         )
         sentinel.run(range(args.frames), args.interval)
+        if args.report_json:
+            out = Path(args.report_json)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(sentinel.summary(), ensure_ascii=False, indent=2), encoding="utf-8")
         return
     if not args.model:
         parser.error("--source ile birlikte --model veya AI_MODEL_PATH gerekli")
@@ -507,6 +531,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     except RuntimeError as exc:
         print(f"Hata: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc
+    if args.report_json:
+        out = Path(args.report_json)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(sentinel.summary(), ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":
