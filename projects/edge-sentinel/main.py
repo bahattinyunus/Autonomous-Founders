@@ -87,10 +87,11 @@ class Violation:
     message: str
     bbox: BBox
     zone: str | None = None
+    track_id: int | None = None
 
     @property
-    def key(self) -> tuple[str, str | None]:
-        return (self.kind, self.zone)
+    def key(self) -> tuple[str, str | None, int | None]:
+        return (self.kind, self.zone, self.track_id)
 
 
 def load_zones(path: str | Path) -> list[Zone]:
@@ -132,16 +133,28 @@ class SafetyAnalyzer:
         violations: list[Violation] = []
         for p in persons:
             if self.require_helmet and not any(self._in_band(p.bbox, c, -0.1, 0.3) for c in helmets):
-                violations.append(Violation("no_helmet", "Baret ihlali tespit edildi", p.bbox))
+                violations.append(
+                    Violation("no_helmet", "Baret ihlali tespit edildi", p.bbox, track_id=p.track_id)
+                )
             if self.require_vest and not any(self._in_band(p.bbox, c, 0.2, 0.8) for c in vests):
-                violations.append(Violation("no_vest", "Yelek ihlali tespit edildi", p.bbox))
+                violations.append(
+                    Violation("no_vest", "Yelek ihlali tespit edildi", p.bbox, track_id=p.track_id)
+                )
             if self.detect_fall and p.width / max(p.height, 1e-6) >= self.fall_aspect_ratio:
-                violations.append(Violation("fall_detected", "Düşme şüphesi tespit edildi", p.bbox))
+                violations.append(
+                    Violation("fall_detected", "Düşme şüphesi tespit edildi", p.bbox, track_id=p.track_id)
+                )
             foot = ((p.bbox[0] + p.bbox[2]) / 2, p.bbox[3])
             for zone in self.zones:
                 if zone.contains(foot):
                     violations.append(
-                        Violation("forbidden_zone", f"Yasak bölge ihlali: {zone.name}", p.bbox, zone.name)
+                        Violation(
+                            "forbidden_zone",
+                            f"Yasak bölge ihlali: {zone.name}",
+                            p.bbox,
+                            zone.name,
+                            track_id=p.track_id,
+                        )
                     )
         return violations
 
@@ -180,7 +193,12 @@ class ImmobilityTracker:
             next_state[tid] = (center, idle_frames)
             if idle_frames >= self.max_idle_frames:
                 violations.append(
-                    Violation("immobility", f"Hareketsizlik tespit edildi (işçi #{tid})", det.bbox)
+                    Violation(
+                        "immobility",
+                        f"Hareketsizlik tespit edildi (işçi #{tid})",
+                        det.bbox,
+                        track_id=tid,
+                    )
                 )
         self._state = next_state
         return violations
@@ -192,7 +210,7 @@ class AlarmManager:
     def __init__(self, cooldown: float = 5.0, clock: Callable[[], float] = time.monotonic):
         self.cooldown = cooldown
         self.clock = clock
-        self._last: dict[tuple[str, str | None], float] = {}
+        self._last: dict[tuple[str, str | None, int | None], float] = {}
 
     def filter(self, violations: Iterable[Violation]) -> list[Violation]:
         now = self.clock()
@@ -297,16 +315,25 @@ class YoloDetector:
         self.model = YOLO(model_path)
 
     def detect(self, frame: Any) -> list[Detection]:
-        result = self.model(frame, verbose=False)[0]
-        return [
-            Detection(
-                normalize_label(result.names[int(box.cls)]),
-                float(box.conf),
-                tuple(float(v) for v in box.xyxy[0]),
-                track_id=int(box.id[0]) if getattr(box, "id", None) is not None else None,
+        if hasattr(self.model, "track"):
+            result = self.model.track(frame, persist=True, verbose=False)[0]
+        else:
+            result = self.model(frame, verbose=False)[0]
+        detections: list[Detection] = []
+        for box in result.boxes:
+            cls_val = box.cls[0] if hasattr(box.cls, "__getitem__") else box.cls
+            conf_val = box.conf[0] if hasattr(box.conf, "__getitem__") else box.conf
+            box_id = getattr(box, "id", None)
+            track_id = int(box_id[0]) if box_id is not None else None
+            detections.append(
+                Detection(
+                    normalize_label(result.names[int(cls_val)]),
+                    float(conf_val),
+                    tuple(float(v) for v in box.xyxy[0]),
+                    track_id=track_id,
+                )
             )
-            for box in result.boxes
-        ]
+        return detections
 
 
 def camera_frames(source: str) -> Iterator[Any]:
@@ -406,6 +433,13 @@ DEMO_ZONES = [Zone("Pres Hattı", ((800, 400), (1280, 400), (1280, 720), (800, 7
 
 
 def main(argv: Sequence[str] | None = None) -> None:
+    import sys
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(errors="replace")
+
     parser = argparse.ArgumentParser(description="Edge-Sentinel iş güvenliği denetimi")
     parser.add_argument("--source", help="Kamera indeksi veya video yolu (verilmezse simülasyon)")
     parser.add_argument(
@@ -432,12 +466,24 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args(argv)
+    if args.frames < 0:
+        parser.error("--frames negatif olamaz")
+    if args.interval < 0:
+        parser.error("--interval negatif olamaz")
+    if args.cooldown < 0:
+        parser.error("--cooldown negatif olamaz")
+    if args.idle_frames < 0:
+        parser.error("--idle-frames negatif olamaz")
 
     logging.basicConfig(
         level=os.environ.get("LOG_LEVEL", "INFO").upper(),
         format="[%(asctime)s] %(levelname)s %(message)s",
     )
-    zones = load_zones(args.zones) if args.zones else DEMO_ZONES
+    try:
+        zones = load_zones(args.zones) if args.zones else DEMO_ZONES
+    except (FileNotFoundError, OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        print(f"Hata: yasak bölge dosyası okunamadı: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
     analyzer = SafetyAnalyzer(zones, detect_fall=not args.no_fall_check)
     alarms = AlarmManager(args.cooldown)
     immobility = ImmobilityTracker(max_idle_frames=args.idle_frames) if args.idle_frames > 0 else None
@@ -456,7 +502,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     sentinel = EdgeSentinel(
         YoloDetector(args.model), analyzer, alarms, immobility=immobility, events_jsonl=args.events_jsonl
     )
-    sentinel.run(camera_frames(args.source))
+    try:
+        sentinel.run(camera_frames(args.source))
+    except RuntimeError as exc:
+        print(f"Hata: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ kullanır. İsteğe bağlı olarak bulgular yerel bir LLM'e (Ollama) özetletile
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -18,6 +19,10 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import unquote_plus
+
+_MONTH_MAP = {m: i for i, m in enumerate(
+    ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
 
 SEVERITY_ORDER = {"low": 0, "medium": 1, "high": 2, "critical": 3}
 CEF_SEVERITY = {"low": 3, "medium": 5, "high": 8, "critical": 10}
@@ -33,7 +38,7 @@ WEB_SIGNATURES = [
     ("sql_injection", "T1190", "SQL injection denemesi",
      re.compile(r"union\s+(all\s+)?select|\bor\s+1\s*=\s*1|sleep\(\d|information_schema|'\s*--")),
     ("path_traversal", "T1083", "Dizin gezinme (path traversal) denemesi",
-     re.compile(r"\.\./|\.\.\|/etc/passwd|/proc/self")),
+     re.compile(r"\.\./|\.\.\\|/etc/passwd|/proc/self")),
     ("xss", "T1059.007", "XSS denemesi", re.compile(r"<script|onerror\s*=|javascript:")),
     ("command_injection", "T1059.004", "Komut enjeksiyonu (command injection) denemesi",
      re.compile(
@@ -75,8 +80,19 @@ def _parse_syslog_ts(line: str, year: int) -> datetime | None:
     if not m:
         return None
     try:
-        return datetime.strptime(f"{year} {m['ts']}", "%Y %b %d %H:%M:%S")
-    except ValueError:
+        parts = m["ts"].split()
+        month_num = _MONTH_MAP.get(parts[0])
+        if month_num is None:
+            return None
+        day = int(parts[1])
+        h, mi, s = (int(x) for x in parts[2].split(":"))
+        try:
+            return datetime(year, month_num, day, h, mi, s)
+        except ValueError:
+            if month_num == 2 and day == 29:
+                return datetime(year, month_num, 28, h, mi, s)
+            return None
+    except (IndexError, ValueError):
         return None
 
 
@@ -103,9 +119,10 @@ class ThreatAnalyzer:
         self.scan_threshold = scan_threshold
 
     def _max_in_window(self, stamps: list[datetime | None]) -> int:
-        if any(s is None for s in stamps):
+        valid = [s for s in stamps if s is not None]
+        if not valid:
             return len(stamps)
-        ordered = sorted(stamps)
+        ordered = sorted(valid)
         best = start = 0
         for end, ts in enumerate(ordered):
             while ts - ordered[start] > self.window:
@@ -118,13 +135,18 @@ class ThreatAnalyzer:
         compromised: dict[str, str] = {}
         not_found: dict[str, int] = defaultdict(int)
         web_hits: dict[tuple[str, str], int] = defaultdict(int)
+        auth_ok_ts: dict[str, datetime | None] = {}
 
         for e in events:
             if e.kind == "auth_fail":
                 failures[e.source_ip].append(e.timestamp)
             elif e.kind == "auth_ok":
-                if len(failures[e.source_ip]) >= self.bruteforce_threshold:
-                    compromised.setdefault(e.source_ip, e.user or "?")
+                ip = e.source_ip
+                pre_ok = [t for t in failures.get(ip, [])
+                          if t is None or auth_ok_ts.get(ip) is None or t <= (e.timestamp or t)]
+                if self._max_in_window(pre_ok) >= self.bruteforce_threshold:
+                    compromised.setdefault(ip, e.user or "?")
+                auth_ok_ts[ip] = e.timestamp
             elif e.kind == "http":
                 if e.status == 404:
                     not_found[e.source_ip] += 1
@@ -225,6 +247,10 @@ def generate_firewall_rules(
 
     rules: list[str] = []
     for ip in ips:
+        try:
+            ipaddress.ip_address(ip)
+        except ValueError:
+            continue
         if backend == "iptables":
             rules.append(f"iptables -A INPUT -s {ip} -j DROP")
         elif backend == "ufw":
@@ -265,8 +291,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Siber-Akıncı log analizi")
     parser.add_argument("logfile", nargs="?", default=str(default_log),
                         help="SSH auth ve/veya web erişim logu (varsayılan: örnek log)")
-    parser.add_argument("--json", action="store_true", help="Bulguları JSON olarak yaz")
-    parser.add_argument("--cef", action="store_true", help="Bulguları ArcSight CEF formatında yaz")
+    output_group = parser.add_mutually_exclusive_group()
+    output_group.add_argument("--json", action="store_true", help="Bulguları JSON olarak yaz")
+    output_group.add_argument("--cef", action="store_true", help="Bulguları ArcSight CEF formatında yaz")
     parser.add_argument("--firewall", choices=list(FIREWALL_BACKENDS),
                         help="Belirtilen güvenlik duvarı için engelleme kuralları üret")
     parser.add_argument("--llm", action="store_true", help="Bulguları yerel Ollama modeline özetlet")
@@ -277,6 +304,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(errors="replace")
+    if args.threshold < 1:
+        print("Hata: --threshold en az 1 olmalı.", file=sys.stderr)
+        return 2
+    if args.window < 0:
+        print("Hata: --window negatif olamaz.", file=sys.stderr)
+        return 2
+    try:
+        events, line_count = read_events(args.logfile)
+    except (FileNotFoundError, OSError) as exc:
+        print(f"Hata: {exc}", file=sys.stderr)
+        return 2
 
     events, line_count = read_events(args.logfile)
     findings = ThreatAnalyzer(args.threshold, args.window).analyze(events)
@@ -299,8 +339,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(rule)
     if args.llm and findings:
         summary = OllamaClient().summarize(findings)
-        print("\n--- LLM Değerlendirmesi ---\n" + summary if summary
-              else "\nYerel LLM'e ulaşılamadı; yalnızca kural tabanlı bulgular gösterildi.", file=sys.stderr)
+        if summary:
+            print("\n--- LLM Değerlendirmesi ---\n" + summary)
+        else:
+            print("\nYerel LLM'e ulaşılamadı; yalnızca kural tabanlı bulgular gösterildi.", file=sys.stderr)
     if args.fail_on and any(SEVERITY_ORDER[f.severity] >= SEVERITY_ORDER[args.fail_on] for f in findings):
         return 1
     return 0

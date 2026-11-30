@@ -60,9 +60,9 @@ Kurulum yok, `pip install` yok: Python 3.10+ yeterli. Sonra [Bölüm 1](#bolum-1
 | # | Bölüm | Ne öğrenirsin? | Repodaki karşılığı |
 | :-: | :--- | :--- | :--- |
 | 1 | [Epistemik Zihniyet ve Fırsat Taraması](#bolum-1) | Gerçek problemi sahada bulmak | [`guides/opportunity-scanning.md`](guides/opportunity-scanning.md), [`scripts/opportunity_scanner.py`](scripts/opportunity_scanner.py) |
-| 2 | [Ürün İnşası ve Mimari](#bolum-2) | MVP, Edge-Native tasarım ve donanım boyutlandırma | [`manifesto/manifesto.md`](manifesto/manifesto.md), [`scripts/edge_hardware_sizer.py`](scripts/edge_hardware_sizer.py), [`deploy/`](deploy) |
+| 2 | [Ürün İnşası ve Mimari](#bolum-2) | MVP, Edge-Native tasarım ve donanım boyutlandırma | [`manifesto/manifesto.md`](manifesto/manifesto.md), [`scripts/edge_hardware_sizer.py`](scripts/edge_hardware_sizer.py), [`deploy/`](deploy/README.md) |
 | 3 | [Go-To-Market ve Satış](#bolum-3) | PoC, ROI hesabı, pilot ve nakit akışı | [`guides/entrepreneurship-curriculum.md`](guides/entrepreneurship-curriculum.md), [`guides/poc-case-studies.md`](guides/poc-case-studies.md), [`scripts/poc_roi_calculator.py`](scripts/poc_roi_calculator.py) |
-| 4 | [Uygulamalı Deep-Tech Projeleri](#bolum-4) | Çalışan üç referans proje + birleşik CLI | [`projects/`](projects), [`scripts/founder_cli.py`](scripts/founder_cli.py) |
+| 4 | [Uygulamalı Deep-Tech Projeleri](#bolum-4) | Çalışan üç referans proje + birleşik CLI | [`projects/`](projects/README.md), [`scripts/founder_cli.py`](scripts/founder_cli.py) |
 | 5 | [Otonom Kurucu Kütüphanesi](#bolum-5) | Okuma rotası | — |
 
 Ayrıca: [60 Saniyede Başla](#hizli-baslangic) · [Kurucu Maksimleri](#maksimler) · [Sözlük](#sozluk) · [Repo Yapısı](#repo-yapisi) · [Yol Haritası](#yol-haritasi) · [SSS](#sss) · [Katkı](#katki)
@@ -149,13 +149,13 @@ Her veriyi buluta (AWS, GCP) göndermek; gecikme (latency), güvenlik (KVKK/GDPR
 ```mermaid
 flowchart TB
     subgraph Bulut["☁️ Bulut-merkezli (kırılgan)"]
-        K1[Kamera / Sensör] -- "ham veri internete çıkar" --> S1[Uzak sunucu]
-        S1 -- "gecikmeli karar" --> A1[Alarm]
+        K1["Kamera / Sensör"] -- "ham veri internete çıkar" --> S1["Uzak sunucu"]
+        S1 -- "gecikmeli karar" --> A1["Alarm"]
     end
     subgraph Uc["📟 Edge-Native (otonom)"]
-        K2[Kamera / Sensör] --> E2["Uç cihaz<br/>Jetson · Raspberry Pi"]
-        E2 -- "yerel karar" --> A2[Alarm / PLC]
-        E2 -. "yalnızca özet, isteğe bağlı" .-> D2[Dashboard]
+        K2["Kamera / Sensör"] --> E2["Uç cihaz<br/>Jetson · Raspberry Pi"]
+        E2 -- "yerel karar" --> A2["Alarm / PLC"]
+        E2 -. "yalnızca özet, isteğe bağlı" .-> D2["Dashboard"]
     end
 ```
 
@@ -207,7 +207,7 @@ Dünyanın en iyi otonom mimarisini kursan da, onu bir sanayi müşterisine veya
 - Sistemi 1-2 haftalığına entegre et, "Öncesi ve Sonrası" verilerini (örneğin enerji tasarrufu veya tespit edilen güvenlik ihlali) raporla. Görmeyen göz (B2B müşterisi) inovasyona inanmaz.
 
 ### 3.2. Pilot Uygulama ve Nakit Akışı (Bootstrapping)
-- Ücretsiz PoC'den sonra ufak bütçeli bir pilot projeye geç.
+- Kapsamı dondurulmuş (ücretsiz veya sembolik kurulum bedelli) PoC'den sonra ufak bütçeli bir pilot projeye geç.
 - VC (Girişim Sermayesi) kapılarında sunum dosyalarıyla sürünme; senin ilk ve en iyi yatırımcın, faturanı kesen ilk müşterindir. Nakit akışı (Cash-flow) operasyonel bağımsızlığın tek anahtarıdır.
 
 ### 3.3. "Öncesi ve Sonrası" Raporu Nasıl Görünür?
@@ -246,7 +246,7 @@ Maliyet tasarrufu: %15.0
 ```mermaid
 flowchart TD
     A["Saha ziyareti<br/>acıyı yerinde gör"] --> B["Ölçüm<br/>'öncesi' değerini kaydet"]
-    B --> C["Ücretsiz PoC<br/>1-2 hafta, kendi donanımınla"]
+    B --> C["Taahhütlü PoC<br/>1-2 hafta, kendi donanımınla"]
     C --> D{"Sayı iyileşti mi?"}
     D -- Evet --> E["Öncesi / Sonrası raporu<br/>karar vericiye sun"]
     D -- Hayır --> F["Pivot et veya bırak"]
@@ -284,14 +284,14 @@ flowchart TD
 
 Aşağıdaki projeler, basit "API Wrapper" konseptlerinden sıyrılmış, C/C++, Python, GPU optimizasyonları ve donanım entegrasyonu gerektiren gerçek girişim fırsatlarıdır.
 
-1. **[Edge-Sentinel](projects/edge-sentinel) (Otonom İş Güvenliği):** Kameralardan gelen görüntüyü buluta atmadan, uç cihazlarda (Jetson) yerel olarak işleyip baret takmama veya tehlikeli bölge ihlalini milisaniyeler içinde tespit eden kapalı devre sistem.
-2. **[Siber-Akıncı](projects/siber-akinci) (Otonom SOC Ajanı):** Şirketlerin siber güvenlik loglarını (SIEM) yerel ağda (Local LLM) inceleyerek, "yanlış alarmları" (false-positive) eleyen ve sadece gerçek tehditleri güvenlik ekiplerine raporlayan otonom siber savunma ajanı.
-3. **[Q-Optimize](projects/q-optimize) (Enerji Tahsis Motoru):** Büyük veri merkezleri veya üretim hatlarında IoT sensörlerinden anlık veri alıp, Pekiştirmeli Öğrenme (Reinforcement Learning) ile hangi sunucunun uyku moduna geçeceğini otonom hesaplayan enerji optimizasyon yazılımı.
+1. **[Edge-Sentinel](projects/edge-sentinel/README.md) (Otonom İş Güvenliği):** Kameralardan gelen görüntüyü buluta atmadan, uç cihazlarda (Jetson) yerel olarak işleyip baret takmama veya tehlikeli bölge ihlalini milisaniyeler içinde tespit eden kapalı devre sistem.
+2. **[Siber-Akıncı](projects/siber-akinci/README.md) (Otonom SOC Ajanı):** Şirketlerin siber güvenlik loglarını (SIEM) yerel ağda (Local LLM) inceleyerek, "yanlış alarmları" (false-positive) eleyen ve sadece gerçek tehditleri güvenlik ekiplerine raporlayan otonom siber savunma ajanı.
+3. **[Q-Optimize](projects/q-optimize/README.md) (Enerji Tahsis Motoru):** Büyük veri merkezleri veya üretim hatlarında IoT sensörlerinden anlık veri alıp, Pekiştirmeli Öğrenme (Reinforcement Learning) ile hangi sunucunun uyku moduna geçeceğini otonom hesaplayan enerji optimizasyon yazılımı.
 
 <p align="center">
-  <a href="projects/edge-sentinel"><img src="assets/edge-sentinel.png" alt="Edge-Sentinel: Otonom İş Güvenliği Ağı" width="100%"></a>
-  <a href="projects/siber-akinci"><img src="assets/siber-akinci.png" alt="Siber-Akıncı: Otonom Tehdit İstihbarat Ajanı" width="100%"></a>
-  <a href="projects/q-optimize"><img src="assets/q-optimize.png" alt="Q-Optimize: Otonom Enerji Tahsis Motoru" width="100%"></a>
+  <a href="projects/edge-sentinel/README.md"><img src="assets/edge-sentinel.png" alt="Edge-Sentinel: Otonom İş Güvenliği Ağı" width="100%"></a>
+  <a href="projects/siber-akinci/README.md"><img src="assets/siber-akinci.png" alt="Siber-Akıncı: Otonom Tehdit İstihbarat Ajanı" width="100%"></a>
+  <a href="projects/q-optimize/README.md"><img src="assets/q-optimize.png" alt="Q-Optimize: Otonom Enerji Tahsis Motoru" width="100%"></a>
 </p>
 
 ### Girişim Kartları
@@ -315,15 +315,15 @@ Her proje bir kod örneğinden önce bir **iş hipotezidir**. Sahada doğrulanan
 flowchart LR
     subgraph ES["Edge-Sentinel"]
         direction LR
-        ES1[Kamera] --> ES2[Detector] --> ES3[SafetyAnalyzer] --> ES4[AlarmManager]
+        ES1["Kamera"] --> ES2["Detector"] --> ES3["SafetyAnalyzer + ImmobilityTracker"] --> ES4["AlarmManager"]
     end
     subgraph SA["Siber-Akıncı"]
         direction LR
-        SA1[SSH / Web logları] --> SA2[parse_line] --> SA3[ThreatAnalyzer] --> SA4["Bulgular<br/>(+ yerel LLM özeti)"]
+        SA1["SSH / Web logları"] --> SA2["parse_line"] --> SA3["ThreatAnalyzer"] --> SA4["Bulgular<br/>(+ yerel LLM özeti)"]
     end
     subgraph QO["Q-Optimize"]
         direction LR
-        QO1[Yük + Tarife] --> QO2[EnergyEnv] --> QO3[QLearningAgent] --> QO4[Uyku planı]
+        QO1["Yük + Tarife"] --> QO2["EnergyEnv"] --> QO3["QLearning / DoubleQ Agent"] --> QO4["Uyku planı"]
     end
 ```
 
@@ -332,14 +332,14 @@ flowchart LR
 
 ```text
 $ python projects/edge-sentinel/main.py --seed 1 --frames 50 --interval 0
-INFO Simülasyon modu (kamera/model yok)
-INFO Kare akışı dinleniyor (Edge-AI modu)...
-WARNING ALARM: Baret ihlali tespit edildi
-WARNING ALARM: Yasak bölge ihlali: Pres Hattı
-INFO Özet: 50 kare, 2 alarm, ortalama gecikme 0.04 ms
+[2026-11-29 16:08:01,237] INFO Simülasyon modu (kamera/model yok)
+[2026-11-29 16:08:01,238] INFO Kare akışı dinleniyor (Edge-AI modu)...
+[2026-11-29 16:08:01,238] WARNING ALARM: Baret ihlali tespit edildi
+[2026-11-29 16:08:01,238] WARNING ALARM: Yasak bölge ihlali: Pres Hattı
+[2026-11-29 16:08:01,239] INFO Özet: 50 kare, 2 alarm, ortalama gecikme 0.04 ms
 ```
 
-Buradaki gecikme yalnızca analiz mantığına aittir (simüle tespitler); gerçek bir modelin çıkarım süresini içermez. Ayrıntı: [projects/edge-sentinel](projects/edge-sentinel)
+Buradaki gecikme yalnızca analiz mantığına aittir (simüle tespitler); gerçek bir modelin çıkarım süresini içermez. Ayrıntı: [projects/edge-sentinel](projects/edge-sentinel/README.md)
 
 </details>
 
@@ -351,16 +351,16 @@ $ python projects/siber-akinci/agent.py
 35 log satırı incelendi, 35 olay ayrıştırıldı, 6 gerçek tehdit raporlandı.
 [CRITICAL] 203.0.113.45    T1110      8 başarısız denemenin ardından 'admin' hesabına başarılı giriş
            -> Hesabı kilitle, oturumları sonlandır, parolayı sıfırla ve IP'yi engelle.
+[HIGH    ] 192.0.2.88      T1083      Dizin gezinme (path traversal) denemesi (1 istek)
+           -> IP'yi WAF'ta engelle ve hedef uç noktanın girdi doğrulamasını denetle.
 [HIGH    ] 192.0.2.88      T1190      SQL injection denemesi (2 istek)
            -> IP'yi WAF'ta engelle ve hedef uç noktanın girdi doğrulamasını denetle.
-[HIGH    ] 198.51.100.7    T1110      60 sn içinde yoğun başarısız SSH girişi (toplam 6)
-           -> IP'yi engelle (fail2ban/firewall) ve hedef hesaplarda MFA'yı zorunlu kıl.
-[MEDIUM  ] 198.51.100.200  T1595      Web keşif taraması: 12 adet 404 yanıtı
-           -> IP için hız sınırlama uygula ve erişim loglarını izlemeye al.
-... (6 bulgunun 4'ü gösterilmiştir)
+[HIGH    ] 192.0.2.99      T1059.007  XSS denemesi (1 istek)
+           -> IP'yi WAF'ta engelle ve hedef uç noktanın girdi doğrulamasını denetle.
+... (6 bulgunun ilk 4'ü gösterilmiştir)
 ```
 
-Parolasını bir kez yanlış yazıp giren kullanıcı veya anahtarla giren servis hesabı raporlanmaz. Ayrıntı: [projects/siber-akinci](projects/siber-akinci)
+Parolasını bir kez yanlış yazıp giren kullanıcı veya anahtarla giren servis hesabı raporlanmaz. Ayrıntı: [projects/siber-akinci](projects/siber-akinci/README.md)
 
 </details>
 
@@ -379,7 +379,7 @@ Saat   Tarife  Yük  Aksiyon  Aktif / Uykuda
 ... (24 saatin 6'sı gösterilmiştir)
 ```
 
-Ajan gece yük düşükken sunucuları uyutur, sabah yük artmadan uyandırır. Ayrıntı: [projects/q-optimize](projects/q-optimize)
+Ajan gece yük düşükken sunucuları uyutur, sabah yük artmadan uyandırır. Ayrıntı: [projects/q-optimize](projects/q-optimize/README.md)
 
 </details>
 
@@ -468,23 +468,31 @@ Autonomous-Founders/
 │   ├── entrepreneurship-curriculum.md   # 12 haftalık saha icra el kitabı
 │   ├── opportunity-scanning.md          # 5 kriterli fırsat tarama rubriği & mülakat matrisi
 │   └── poc-case-studies.md              # 3 B2B PoC vaka şablonu + mutabakat tutanağı
-├── assets/                        # WebGL2 3B sahne render görselleri (PNG + SVG)
+├── assets/                        # Nano Banana AI görselleri (PNG) + SVG bannerlar
 ├── scripts/
 │   ├── founder_cli.py             # Birleşik Otonom Kurucu CLI (doctor/scan/roi/sizer/...)
 │   ├── opportunity_scanner.py     # Ağırlıklı B2B fırsat puanlama + aksiyon önerisi
+│   ├── opportunities.json         # Varsayılan B2B fırsat havuzu
 │   ├── poc_roi_calculator.py      # PoC öncesi/sonrası ROI, NPV ve geri ödeme hesaplayıcı
+│   ├── poc_scenarios.json         # PoC ROI senaryo tanımları
 │   ├── edge_hardware_sizer.py     # Uç donanım boyutlandırma ve Bulut-Uç 36 ay TCO
+│   ├── hardware_catalog.json      # Uç donanım kataloğu
 │   ├── render_3d_visuals.py       # WebGL2 raymarching ile 3B görsel üretici
 │   └── generate_visuals.py        # İsteğe bağlı Gemini (Nano Banana) görsel üretici
 ├── projects/
+│   ├── README.md                  # Uygulamalı Deep-Tech projeleri özeti
 │   ├── edge-sentinel/             # İş güvenliği: KKD, yasak bölge, düşme & hareketsizlik
 │   ├── siber-akinci/              # Log analizi, firewall kural üretimi & SIEM CEF
 │   └── q-optimize/                # CSV telemetri + Q-Learning / Double Q-Learning
 ├── deploy/                        # Air-gapped Docker Compose, Dockerfiles & systemd servisi
 ├── tests/                         # 80+ pytest birim ve entegrasyon testi
 ├── .github/workflows/ci.yml       # Her push'ta ruff + pytest
+├── .dockerignore                  # Docker build bağlamı dışlama kuralları
+├── .gitignore
+├── LICENSE
+├── pyproject.toml
 ├── requirements.txt               # Müfredatın hedeflediği tam yığın
-└── requirements-dev.txt           # pytest + ruff
+└── requirements-dev.txt           # pytest + ruff + pyyaml
 ```
 
 ---

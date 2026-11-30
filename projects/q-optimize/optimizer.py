@@ -68,7 +68,7 @@ def _normalize_telemetry(telemetry: Sequence[TelemetryRow]) -> tuple[TelemetryRo
 
 def load_telemetry_csv(path: str | Path) -> list[TelemetryRow]:
     """24 saatlik veri merkezi telemetri CSV dosyasını yükler ve doğrular."""
-    with Path(path).open(encoding="utf-8", newline="") as handle:
+    with Path(path).open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if reader.fieldnames is None:
             raise ValueError("CSV başlık satırı bulunamadı.")
@@ -81,11 +81,15 @@ def load_telemetry_csv(path: str | Path) -> list[TelemetryRow]:
         for raw in reader:
             ambient_raw = raw.get("ambient_c")
             ambient_c = float(ambient_raw) if ambient_raw not in (None, "") else 22.0
+            demand = float(raw["demand"])
+            unit_tariff = float(raw["tariff"])
+            if not (math.isfinite(demand) and math.isfinite(unit_tariff) and math.isfinite(ambient_c)):
+                raise ValueError("CSV içinde geçersiz (NaN/Sonsuz) sayısal değer bulundu.")
             rows.append(
                 TelemetryRow(
                     hour=int(raw["hour"]),
-                    demand=float(raw["demand"]),
-                    tariff=float(raw["tariff"]),
+                    demand=demand,
+                    tariff=unit_tariff,
                     ambient_c=ambient_c,
                 )
             )
@@ -113,6 +117,10 @@ class EnergyEnv:
         seed: int | None = None,
         telemetry: Sequence[TelemetryRow] | None = None,
     ):
+        if n_servers < 1:
+            raise ValueError(f"n_servers en az 1 olmalı, alınan: {n_servers}")
+        if capacity <= 0 or not math.isfinite(capacity):
+            raise ValueError(f"capacity pozitif olmalı, alınan: {capacity}")
         self.n_servers = n_servers
         self.capacity = capacity
         self.idle_kwh = idle_kwh
@@ -134,6 +142,10 @@ class EnergyEnv:
         return (self.hour, self.active)
 
     def step(self, action: int) -> tuple[State, float, bool, dict[str, float]]:
+        if self.hour >= 24:
+            raise RuntimeError("Bölüm tamamlandı (hour >= 24); reset() çağırın.")
+        if action not in (HOLD, SLEEP, WAKE):
+            raise ValueError(f"Geçersiz aksiyon: {action}")
         energy = 0.0
         if action == SLEEP and self.active > 1:
             self.active -= 1
@@ -198,7 +210,7 @@ class QLearningAgent:
         return self.q.setdefault(state, [0.0] * self.n_actions)
 
     def greedy(self, state: State) -> int:
-        values = self._values(state)
+        values = self.q.get(state, [0.0] * self.n_actions)
         return values.index(max(values))
 
     def act(self, state: State) -> int:
@@ -223,7 +235,9 @@ class QLearningAgent:
 
     def save(self, path: str | Path) -> None:
         table = {f"{h},{n}": v for (h, n), v in sorted(self.q.items())}
-        Path(path).write_text(json.dumps(table, indent=2), encoding="utf-8")
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(table, indent=2), encoding="utf-8")
 
     def load(self, path: str | Path) -> None:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -260,8 +274,8 @@ class DoubleQLearningAgent:
         return self.q_b.setdefault(state, [0.0] * self.n_actions)
 
     def greedy(self, state: State) -> int:
-        va = self._values_a(state)
-        vb = self._values_b(state)
+        va = self.q_a.get(state, [0.0] * self.n_actions)
+        vb = self.q_b.get(state, [0.0] * self.n_actions)
         combined = [a + b for a, b in zip(va, vb, strict=True)]
         return combined.index(max(combined))
 
@@ -315,7 +329,9 @@ class DoubleQLearningAgent:
             "q_a": {f"{h},{n}": v for (h, n), v in sorted(self.q_a.items())},
             "q_b": {f"{h},{n}": v for (h, n), v in sorted(self.q_b.items())},
         }
-        Path(path).write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     def load(self, path: str | Path) -> None:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -351,6 +367,8 @@ def reactive_threshold_policy(
 
 def evaluate(policy: Policy, episodes: int = 200, seed: int = 0, **env_kwargs) -> dict[str, float]:
     """Politikanın günlük ortalamaları. Aynı seed, aynı talep senaryolarını üretir."""
+    if episodes < 1:
+        raise ValueError(f"episodes en az 1 olmalı, alınan: {episodes}")
     env = EnergyEnv(seed=seed, **env_kwargs)
     cost = energy = demand = unserved = 0.0
     for _ in range(episodes):
@@ -364,7 +382,7 @@ def evaluate(policy: Policy, episodes: int = 200, seed: int = 0, **env_kwargs) -
     return {
         "cost": cost / episodes,
         "energy_kwh": energy / episodes,
-        "unserved_pct": 100 * unserved / demand,
+        "unserved_pct": (100 * unserved / demand) if demand > 0 else 0.0,
     }
 
 
@@ -421,6 +439,13 @@ def daily_schedule(
 
 
 def main(argv: Sequence[str] | None = None) -> None:
+    import sys
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(errors="replace")
+
     parser = argparse.ArgumentParser(description="Q-Optimize sunucu uyku planlaması")
     parser.add_argument("--episodes", type=int, default=5000, help="Eğitim bölümü (gün) sayısı")
     parser.add_argument("--servers", type=int, default=8, help="Kümedeki sunucu sayısı")
@@ -439,6 +464,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     parser.add_argument("--save", help="Öğrenilen Q-tablosunu JSON olarak kaydet")
     args = parser.parse_args(argv)
+    if args.episodes < 1:
+        parser.error("--episodes en az 1 olmalı")
+    if args.servers < 1:
+        parser.error("--servers en az 1 olmalı")
 
     telemetry = load_telemetry_csv(args.telemetry) if args.telemetry else None
     env_kwargs: dict[str, object] = {"n_servers": args.servers}
@@ -467,6 +496,13 @@ def main(argv: Sequence[str] | None = None) -> None:
                 f"{label:26}{r['cost']:9.2f}{r['energy_kwh']:12.1f}"
                 f"{r['savings_pct']:10.1f}%{r['unserved_pct']:16.2f}%"
             )
+        if args.save:
+            save_agent: QLearningAgent | DoubleQLearningAgent = (
+                DoubleQLearningAgent(seed=args.seed) if args.algo == "double-q" else QLearningAgent(seed=args.seed)
+            )
+            save_agent.train(EnergyEnv(seed=args.seed, **env_kwargs), args.episodes)
+            save_agent.save(args.save)
+            print(f"\nQ-tablosu kaydedildi: {args.save}")
         return
 
     agent: QLearningAgent | DoubleQLearningAgent
@@ -485,7 +521,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     print(f"{'':24}{'Maliyet':>9}{'Enerji kWh':>12}{'Karşılanamayan yük':>21}")
     for name, r in (("Tüm sunucular açık", baseline), (policy_label, optimized)):
         print(f"{name:24}{r['cost']:9.2f}{r['energy_kwh']:12.1f}{r['unserved_pct']:20.2f}%")
-    savings = 100 * (baseline["cost"] - optimized["cost"]) / baseline["cost"]
+    savings = 100 * (baseline["cost"] - optimized["cost"]) / baseline["cost"] if baseline["cost"] > 0 else 0.0
     print(f"\nMaliyet tasarrufu: %{savings:.1f}")
     print("\nSaat   Tarife  Yük  Aksiyon  Aktif / Uykuda")
     for hour, action, active in daily_schedule(agent, **env_kwargs):

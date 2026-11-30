@@ -243,3 +243,33 @@ def test_cli_cef_and_firewall_options(akinci, capsys):
         assert "203.0.113.45" in joined and "198.51.100.7" in joined
         assert "198.51.100.200" not in joined
         assert "10." not in joined
+
+
+def test_path_traversal_etc_passwd_and_firewall_ip_validation(akinci):
+    lines = [
+        '9.9.9.9 - - [29/Nov/2026:14:15:01 +0300] "GET /etc/passwd HTTP/1.1" 404 10',
+        '9.9.9.8 - - [29/Nov/2026:14:15:02 +0300] "GET /..\\\\windows/win.ini HTTP/1.1" 404 10',
+    ]
+    events = [e for e in map(akinci.parse_line, lines) if e]
+    findings = akinci.ThreatAnalyzer().analyze(events)
+    assert {(f.source_ip, f.kind) for f in findings} >= {
+        ("9.9.9.9", "path_traversal"),
+        ("9.9.9.8", "path_traversal"),
+    }
+
+    bad_finding = akinci.Finding("high", "ssrf", "1.2.3.4;rm -rf /", "T1190", "s", "r", 1)
+    assert akinci.generate_firewall_rules([bad_finding], backend="iptables") == []
+
+
+def test_bruteforce_success_respects_window(akinci):
+    ok_line = "Nov 29 13:10:03 srv sshd[1]: Accepted password for root from 7.7.7.7 port 22 ssh2"
+    events = [
+        akinci.parse_line(fail("7.7.7.7", 0), year=2026),
+        akinci.parse_line(fail("7.7.7.7", 2), year=2026),
+        akinci.parse_line("Nov 29 13:10:00 srv sshd[1]: Failed password for root from 7.7.7.7 port 22 ssh2", year=2026),
+        akinci.parse_line("Nov 29 13:10:01 srv sshd[1]: Failed password for root from 7.7.7.7 port 22 ssh2", year=2026),
+        akinci.parse_line("Nov 29 13:10:02 srv sshd[1]: Failed password for root from 7.7.7.7 port 22 ssh2", year=2026),
+        akinci.parse_line(ok_line, year=2026),
+    ]
+    findings = akinci.ThreatAnalyzer(bruteforce_threshold=5, window_seconds=60).analyze(events)
+    assert not any(f.kind == "bruteforce_success" for f in findings)

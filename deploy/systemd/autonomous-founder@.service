@@ -9,17 +9,18 @@ StartLimitBurst=5
 Type=simple
 User=founder
 Group=founder
-SupplementaryGroups=video render
+SupplementaryGroups=video
 WorkingDirectory=/opt/autonomous-founders/projects/%i
 
 Environment="PYTHONDONTWRITEBYTECODE=1"
 Environment="PYTHONUNBUFFERED=1"
 Environment="LOG_LEVEL=INFO"
+Environment="PYTHON_BIN=/usr/bin/python3"
 EnvironmentFile=-/etc/autonomous-founders/%i.env
 
-ExecStart=/bin/sh -ec 'for entry in main.py agent.py optimizer.py; do if [ -f "/opt/autonomous-founders/projects/%i/$entry" ]; then exec /usr/bin/python3 "/opt/autonomous-founders/projects/%i/$entry" $FOUNDER_ARGS; fi; done; echo "Giris noktasi bulunamadi: %i" >&2; exit 1'
+ExecStart=/bin/sh -ec 'for entry in main.py agent.py optimizer.py; do if [ -f "/opt/autonomous-founders/projects/%i/$entry" ]; then exec "$PYTHON_BIN" "/opt/autonomous-founders/projects/%i/$entry" $FOUNDER_ARGS; fi; done; echo "Giris noktasi bulunamadi: %i" >&2; exit 1'
 
-Restart=always
+Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=15s
 
@@ -41,7 +42,6 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 StateDirectory=autonomous-founders/%i
 LogsDirectory=autonomous-founders
-ReadWritePaths=/var/lib/autonomous-founders/%i /var/log/autonomous-founders
 
 # Dis internet erisimini engelle; yalnizca yerel geri dongu ve kapali saha alt aglarina izin ver
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

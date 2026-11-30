@@ -1,4 +1,4 @@
-# Uygulamalı Post-AI Projeleri (Applied Projects)
+# Uygulamalı Deep-Tech Projeleri (Applied Projects)
 
 Bu dizin, "Autonomous-Founders" vizyonu doğrultusunda geliştirilen, siber-fiziksel dünyada karşılığı olan otonom sistem projelerini içerir.
 

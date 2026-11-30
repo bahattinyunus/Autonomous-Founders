@@ -9,7 +9,7 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.edge-sentinel
     container_name: af-edge-sentinel
-    restart: unless-stopped
+    restart: on-failure
     user: "10001:10001"
     read_only: true
     tmpfs:
@@ -47,7 +47,7 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.siber-akinci
     container_name: af-siber-akinci
-    restart: unless-stopped
+    restart: on-failure
     user: "10001:10001"
     read_only: true
     tmpfs:
@@ -57,9 +57,6 @@ services:
     cap_drop:
       - ALL
     pids_limit: 128
-    environment:
-      OLLAMA_HOST: http://ollama.airgap.local:11434
-      OLLAMA_MODEL: llama3
     command:
       - "/var/log/target/auth_and_access.log"
       - "--json"
@@ -86,7 +83,7 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.q-optimize
     container_name: af-q-optimize
-    restart: unless-stopped
+    restart: on-failure
     user: "10001:10001"
     read_only: true
     tmpfs:
@@ -103,10 +100,12 @@ services:
       - "8"
       - "--seed"
       - "42"
+      - "--telemetry"
+      - "/app/samples/datacenter_telemetry.csv"
       - "--save"
       - "/tmp/q_table.json"
     volumes:
-      - ../projects/q-optimize/optimizer.py:/app/optimizer.py:ro
+      - ../projects/q-optimize/samples/datacenter_telemetry.csv:/app/samples/datacenter_telemetry.csv:ro
     networks:
       - airgap_net
     deploy:

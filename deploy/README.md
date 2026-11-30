@@ -100,7 +100,7 @@ docker network inspect autonomous_founders_airgap_net --format '{{.Internal}}'
 # Beklenen çıktı: true
 
 # Dış IP erişiminin engellendiğini doğrulayın (Network is unreachable dönmelidir)
-docker exec af-siber-akinci python -c "import urllib.request; urllib.request.urlopen('http://1.1.1.1', timeout=2)"
+docker compose -f deploy/docker-compose.airgap.yml run --rm --no-deps --entrypoint python siber-akinci -c "import urllib.request; urllib.request.urlopen('http://1.1.1.1', timeout=2)"
 ```
 
 Gerçek saha loglarını ve bölge tanımlarını bağlamak için `deploy/docker-compose.airgap.yml` içindeki salt-okunur (`:ro`) `volumes` yollarını kendi sunucu yollarınızla (örneğin `/var/log/auth.log:/var/log/target/auth_and_access.log:ro`) eşleştirebilirsiniz.
@@ -134,9 +134,9 @@ NVIDIA Jetson ailesi (`aarch64` / ARM64, JetPack 5.x veya 6.x) üzerinde GPU hı
 Docker kullanılmayan düşük kaynaklı endüstriyel Ubuntu PC'lerde veya doğrudan Jetson İşletim Sistemi üzerinde servisleri `systemd` şablon birimi (`autonomous-founder@.service`) ile çalıştırabilirsiniz:
 
 ```bash
-# 1. Düşük yetkili sistem kullanıcısını oluşturun
+# 1. Düşük yetkili sistem kullanıcısını oluşturun (sistem logları için gerekirse -G video,adm ekleyin)
 sudo groupadd --system founder
-sudo useradd --system --gid founder --groups video,render --home-dir /nonexistent --shell /usr/sbin/nologin founder
+sudo useradd --system --gid founder --groups video --home-dir /nonexistent --shell /usr/sbin/nologin founder
 
 # 2. Projeyi /opt altına salt-okunur şekilde kopyalayın
 sudo mkdir -p /opt/autonomous-founders

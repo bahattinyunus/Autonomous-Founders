@@ -54,7 +54,7 @@
   {
     "name": "Q-Optimize — Veri Merkezi Uyku Planlaması",
     "client_sector": "Veri Merkezi / Enerji",
-    "poc_days": 21,
+    "poc_days": 14,
     "hardware_capex": 35000.0,
     "setup_cost": 55000.0,
     "monthly_service_fee": 24000.0,

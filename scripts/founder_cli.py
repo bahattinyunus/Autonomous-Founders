@@ -41,7 +41,7 @@ SUBCOMMAND_TARGETS: dict[str, tuple[str, Path, str]] = {
     "sentinel": (
         "founder_edge_sentinel",
         REPO_ROOT / "projects" / "edge-sentinel" / "main.py",
-        "Edge-Sentinel kestirimci denetim aracını çalıştır",
+        "Edge-Sentinel iş güvenliği denetim aracını çalıştır",
     ),
     "akinci": (
         "founder_siber_akinci",
@@ -162,12 +162,20 @@ def _run_doctor(argv: Sequence[str]) -> int:
     parser.add_argument("--json", action="store_true", help="Raporu JSON olarak yaz")
     parser.add_argument("--ollama-host", default="127.0.0.1", help="Ollama sunucu adresi")
     parser.add_argument("--ollama-port", type=int, default=11434, help="Ollama sunucu portu")
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        if exc.code is None:
+            return 0
+        return exc.code if isinstance(exc.code, int) else 1
 
     report = collect_doctor_report(args.ollama_host, args.ollama_port)
+    summary = report["summary"]
+    assert isinstance(summary, dict)
+    exit_code = 0 if summary["required_ok"] else 1
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
-        return 0
+        return exit_code
 
     checks = report["checks"]
     assert isinstance(checks, list)
@@ -179,7 +187,7 @@ def _run_doctor(argv: Sequence[str]) -> int:
             str(item["status"]), str(item["status"])
         )
         print(f"{str(item['category']):10}  {str(item['name']):24}  {status_label:7}  {item['detail']}")
-    return 0
+    return exit_code
 
 
 def _run_target(module_name: str, script_path: Path, forwarded_args: Sequence[str]) -> int:
@@ -232,6 +240,8 @@ def _build_top_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(errors="replace")
 
     raw_args = list(sys.argv[1:] if argv is None else argv)
     if not raw_args or raw_args[0] in ("-h", "--help"):

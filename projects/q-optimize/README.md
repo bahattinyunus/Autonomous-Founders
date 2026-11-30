@@ -20,6 +20,7 @@ Büyük veri merkezleri veya üretim hatlarında anlık yük ve ortam sıcaklı�
 
 Standart Q-Learning eğitimi ve günlük uyku planı:
 ```bash
+cd projects/q-optimize
 python optimizer.py --episodes 5000 --servers 8 --seed 42 --save q_table.json
 ```
 

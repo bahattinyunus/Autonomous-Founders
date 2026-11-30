@@ -15,7 +15,7 @@ Bu programı uygulayan her kurucu veya çekirdek ekip aşağıdaki dört değiş
 
 | Faz | Kapsam | Temel Odak | Faz Sonu Somut Kanıtı | Sayısal Çıkış Eşiği |
 | :--- | :--- | :--- | :--- | :--- |
-| **Faz 1** | Hafta 1–3 | Epistemik Zihniyet ve Problem Tespiti | Epistemik Filtre Raporu + Saha Tutanakları | Fırsat Skoru >= 75/100, Kayıp >= 25.000 USD/yıl |
+| **Faz 1** | Hafta 1–3 | Epistemik Zihniyet ve Problem Tespiti | Epistemik Filtre Raporu + Saha Tutanakları | Fırsat Skoru >= 70/100, Kayıp >= 25.000 USD/yıl |
 | **Faz 2** | Hafta 4–6 | Mimariden Ürüne — Edge-Native İnşa | Uç Donanımda Çalışan MVP + Stres Logu | Çevrimdışı %100 Süreklilik, 24s Bellek Sızıntısı = 0 |
 | **Faz 3** | Hafta 7–9 | Sahaya İniş, PoC ve Doğrulama | Müşteri Teyitli Canlı PoC ROI Raporu | 7 Gün Uptime >= %98, Doğrulanmış İyileşme >= %20 |
 | **Faz 4** | Hafta 10–12 | B2B Satış, Nakit Akışı ve Ölçeklenme | İlk Ticari Fatura + `v1.0.0` Dağıtım Paketi | Brüt Marj >= %65, Yeni Saha Kurulumu <= 60 dk |
@@ -75,13 +75,13 @@ Bu programı uygulayan her kurucu veya çekirdek ekip aşağıdaki dört değiş
   - **Ana Çıktı:** Aday problemlerin ağırlıklı skorlarını, elenme gerekçelerini ve geri ödeme süresi hesabını içeren `epistemik-filtre-raporu.md` dosyası.
   - **Kabul Kriteri:** En az 2 kurumdan "prototip hazır olduğunda sahamızda 1 haftalık deneme yapabiliriz" yönünde yazılı (e-posta/mesaj) ön teyit alınması.
 - **Geçiş Kapısı (Go / Pivot / Kill Kriteri):**
-  - **Go:** En az 1 problemde toplam fırsat skoru >= 75/100, müşteri yatırım geri dönüş süresi <= 6 ay ve >= 2 canlı PoC sahası ön onayı.
-  - **Pivot:** Skor 55–74 arasındaysa ERP/PLC yazma entegrasyonunu çıkarıp salt-okunur (read-only) gözlem kapsamına küçült.
-  - **Kill:** Skor < 55 veya sertifikasyon/regülasyon süreci ilk satışı > 12 ay geciktiriyorsa problemi ele.
+  - **Go:** En az 1 problemde toplam fırsat skoru >= 70/100, müşteri yatırım geri dönüş süresi <= 6 ay ve >= 2 canlı PoC sahası ön onayı.
+  - **Pivot:** Skor 50–69.9 arasındaysa ERP/PLC yazma entegrasyonunu çıkarıp salt-okunur (read-only) gözlem kapsamına küçült.
+  - **Kill:** Skor < 50 veya sertifikasyon/regülasyon süreci ilk satışı > 12 ay geciktiriyorsa problemi ele.
 - **Sık Yapılan Hata (Anti-Pattern):** Basit bir fotosel sensör veya 50 satırlık deterministik kural ile çözülecek probleme sırf mühendislik egosu için ağır derin öğrenme modeli dayatmak.
 - **Repodaki Araç / Referans:** Fırsat skorlama motoru için [`../scripts/opportunity_scanner.py`](../scripts/opportunity_scanner.py) ve testleri için [`../tests/test_opportunity_scanner.py`](../tests/test_opportunity_scanner.py).
 
-> **Faz 1 Çıkış Kapısı:** Elinde >= 75 puanlı problem raporu ve en az 2 kurumdan canlı PoC sahası ön teyidi olmayan kurucu Faz 2'ye geçemez; kod yazmaya başlamak yasaktır.
+> **Faz 1 Çıkış Kapısı:** Elinde >= 70 puanlı problem raporu ve en az 2 kurumdan canlı PoC sahası ön teyidi olmayan kurucu Faz 2'ye geçemez; kod yazmaya başlamak yasaktır.
 
 ---
 
@@ -103,7 +103,7 @@ Problem sahada doğrulandıktan sonra mühendislik fazı başlar. Hedef her işi
   - **Pivot:** Gecikme 100–300 ms arasındaysa çözünürlüğü veya veri örnekleme frekansını düşürerek hattı sadeleştir.
   - **Kill:** Mimari zorunlu olarak kesintisiz dış bulut GPU bağlantısı gerektiriyorsa tasarımı çöpe atıp yerel modele dön.
 - **Sık Yapılan Hata (Anti-Pattern):** Geliştirici bilgisayarında dış API çağrılarıyla prototip yazıp "sonra uca taşırız" diyerek kurulum günü fabrikanın hava boşluklu (air-gapped) ağında kilitlenmek.
-- **Repodaki Araç / Referans:** Referans uç mimariler için [`../projects/README.md`](../projects/README.md) ve yerel siber savunma ajanı için [`../projects/siber-akinci/`](../projects/siber-akinci/).
+- **Repodaki Araç / Referans:** Referans uç mimariler için [`../projects/README.md`](../projects/README.md) ve yerel siber savunma ajanı için [`../projects/siber-akinci/README.md`](../projects/siber-akinci/README.md).
 
 ### Hafta 5: Dar Kapsamlı Fonksiyonel MVP ve Deterministik Çekirdek
 
@@ -231,7 +231,7 @@ Sahada çalışan ve değeri kanıtlanmış teknoloji, tahsil edilmiş faturaya 
   - **Pivot:** Brüt marj %40–64 arasındaysa yerinde müdahale gereksinimini azaltacak uzaktan sağlık izleme ve otomatik kurtarma araçları ekle.
   - **Kill:** Brüt marj < %40 ve her satış kurucunun haftalarca sahada manuel mesai harcamasını gerektiriyorsa danışmanlık tuzağını durdur.
 - **Sık Yapılan Hata (Anti-Pattern):** İlk logoyu kazanmak uğruna donanımı zararına verip sözleşmeye 7/24 sınırsız ücretsiz yerinde servis maddesi eklemek.
-- **Repodaki Araç / Referans:** Finansal bağımsızlık manifestosu için [`../manifesto/manifesto.md`](../manifesto/manifesto.md) ve modüler optimizasyon paketi için [`../projects/q-optimize/`](../projects/q-optimize/).
+- **Repodaki Araç / Referans:** Finansal bağımsızlık manifestosu için [`../manifesto/manifesto.md`](../manifesto/manifesto.md) ve modüler optimizasyon paketi için [`../projects/q-optimize/README.md`](../projects/q-optimize/README.md).
 
 ### Hafta 12: Tekrarlanabilir Dağıtım Paketi ve Ekosistem İnşası
 
@@ -247,7 +247,7 @@ Sahada çalışan ve değeri kanıtlanmış teknoloji, tahsil edilmiş faturaya 
   - **Pivot:** Kurulum 60–180 dakika sürüyorsa kamera/veri kalibrasyonu ve ağ testi adımlarını otomatik kurulum sihirbazına dönüştür.
   - **Kill:** Her yeni müşteride kod tabanının > %20'si baştan yazılıyorsa yeni satış almayı durdurup çekirdek soyutlama katmanını yeniden inşa et.
 - **Sık Yapılan Hata (Anti-Pattern):** Henüz ikinci müşteriyi canlıya almadan "küresel platform ve üçüncü parti uygulama mağazası" yazmaya kalkışarak erken soyutlama (premature abstraction) batağına saplanmak.
-- **Repodaki Araç / Referans:** Sürekli entegrasyon hattı için [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml), proje yapılandırması için [`../pyproject.toml`](../pyproject.toml) ve referans modüller için [`../projects/`](../projects/).
+- **Repodaki Araç / Referans:** Sürekli entegrasyon hattı için [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml), proje yapılandırması için [`../pyproject.toml`](../pyproject.toml) ve referans modüller için [`../projects/README.md`](../projects/README.md).
 
 > **Faz 4 Çıkış Kapısı:** İlk faturasını tahsil etmiş ve ikinci sahada <= 60 dakikada tek kod tabanıyla kurulum yapmış kurucu, Ar-Ge aşamasını bitirip ölçeklenebilir Deep-Tech şirketi fazına geçmiştir.
 
@@ -257,7 +257,7 @@ Sahada çalışan ve değeri kanıtlanmış teknoloji, tahsil edilmiş faturaya 
 
 On ikinci haftanın sonunda bir kurucunun bu icra el kitabından mezun sayılması için elinde yatırımcı sunumu değil, aşağıdaki **6 somut ve denetlenebilir kanıtın** tamamı eksiksiz bulunmalıdır:
 
-- [ ] **1. Doğrulanmış Problem ve Epistemik Skor Dosyası:** En az 10 saha görüşmesi tutanağına dayanan, yıllık kayıp etkisi >= 25.000 USD hesaplanmış ve `opportunity_scanner.py` değerlendirmesinden >= 75/100 puan almış problem dosyası.
+- [ ] **1. Doğrulanmış Problem ve Epistemik Skor Dosyası:** En az 10 saha görüşmesi tutanağına dayanan, yıllık kayıp etkisi >= 25.000 USD hesaplanmış ve `opportunity_scanner.py` değerlendirmesinden >= 70/100 puan almış problem dosyası.
   - *Denetim Kanıtı:* Tarih/rol kayıtlı görüşme envanteri ve `epistemik-filtre-raporu.md`.
 - [ ] **2. Çevrimdışı Çalışan Edge-Native Çekirdek ve Yeşil Test Paketi:** Dış internet bağlantısı fiziksel olarak kesikken yerel ağda %100 süreklilikle çalışan, tüm birim ve regresyon testlerinden geçen modüler kod tabanı.
   - *Denetim Kanıtı:* `edge-mimari-kontrati.md` ve sıfır hatayla geçen `pytest` / CI çıktısı.

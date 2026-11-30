@@ -235,3 +235,17 @@ def test_cli_telemetry_double_q_and_benchmark(qopt, tmp_path, capsys):
     assert "Benchmark:" in bench_out
     assert "Double Q-Learning" in bench_out
     assert "Reaktif eşik politikası" in bench_out
+
+
+def test_greedy_does_not_mutate_q_and_zero_demand_eval(qopt, tmp_path):
+    agent = qopt.QLearningAgent(seed=1)
+    assert agent.greedy((99, 1)) == qopt.HOLD
+    assert (99, 1) not in agent.q
+
+    zero_telemetry = [qopt.TelemetryRow(hour=h, demand=0.0, tariff=0.1, ambient_c=22.0) for h in range(24)]
+    res = qopt.evaluate(qopt.always_on_policy, episodes=2, seed=1, telemetry=zero_telemetry)
+    assert res["unserved_pct"] == 0.0
+
+    nested_save = tmp_path / "nested" / "dir" / "q.json"
+    qopt.main(["--episodes", "20", "--benchmark", "--save", str(nested_save)])
+    assert nested_save.exists()

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -37,6 +38,8 @@ class MetricComparison:
             raise ValueError("Metrik etiketi boş olamaz")
         if not self.unit.strip():
             raise ValueError(f"{self.label}: birim boş olamaz")
+        if not all(math.isfinite(v) for v in (self.before_monthly, self.after_monthly, self.unit_cost)):
+            raise ValueError(f"{self.label}: ölçüm ve maliyet değerleri sonlu sayı olmalı")
         if self.before_monthly < 0 or self.after_monthly < 0:
             raise ValueError(f"{self.label}: aylık ölçüm değerleri negatif olamaz")
         if self.unit_cost < 0:
@@ -76,6 +79,11 @@ class PocScenario:
             raise ValueError(f"{self.name}: müşteri sektörü boş olamaz")
         if self.poc_days <= 0:
             raise ValueError(f"{self.name}: poc_days pozitif tam sayı olmalı")
+        if not all(
+            math.isfinite(v)
+            for v in (self.hardware_capex, self.setup_cost, self.monthly_service_fee, self.discount_rate_annual)
+        ):
+            raise ValueError(f"{self.name}: finansal değerler sonlu sayı olmalı")
         if self.hardware_capex < 0 or self.setup_cost < 0 or self.monthly_service_fee < 0:
             raise ValueError(f"{self.name}: maliyet kalemleri negatif olamaz")
         if self.discount_rate_annual < 0:
@@ -186,9 +194,11 @@ def load_scenarios(path: str | Path) -> list[PocScenario]:
 
 def select_scenarios(scenarios: Sequence[PocScenario], query: str | None = None) -> list[PocScenario]:
     """Tam ad veya büyük/küçük harf duyarsız alt dizge ile senaryo filtreler."""
-    if not query:
+    if query is None:
         return list(scenarios)
     needle = query.strip().lower()
+    if not needle:
+        raise ValueError("Senaryo filtresi boş olamaz")
     exact = [s for s in scenarios if s.name.lower() == needle]
     if exact:
         return exact
@@ -361,6 +371,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1
+    except (FileNotFoundError, OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        print(f"Hata: {exc}", file=sys.stderr)
+        return 2
 
     if args.json:
         print(json.dumps([scenario_to_dict(s) for s in scenarios], ensure_ascii=False, indent=2))

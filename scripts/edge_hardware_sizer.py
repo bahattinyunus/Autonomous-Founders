@@ -86,6 +86,10 @@ class HardwareDevice:
     fanless: bool
     notes: str = ""
 
+    def __post_init__(self) -> None:
+        if self.tops_int8 <= 0 or self.memory_gb <= 0 or self.tdp_watts <= 0 or self.price_usd <= 0:
+            raise ValueError(f"{self.name}: kapasite, güç ve fiyat değerleri pozitif olmalı")
+
 
 @dataclass(frozen=True)
 class DeviceEvaluation:
@@ -251,19 +255,25 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(errors="replace")
 
-    workload = Workload(
-        cameras=args.cameras,
-        fps=args.fps,
-        llm_params_b=args.llm_b,
-        quantization=args.quant,
-        max_power_watts=args.max_watts,
-        max_budget_usd=args.max_budget,
-        require_fanless=args.fanless,
-        electricity_usd_kwh=args.kwh_price,
-        cloud_monthly_usd=args.cloud_monthly,
-    )
-    catalog = load_catalog(args.catalog)
+    try:
+        workload = Workload(
+            cameras=args.cameras,
+            fps=args.fps,
+            llm_params_b=args.llm_b,
+            quantization=args.quant,
+            max_power_watts=args.max_watts,
+            max_budget_usd=args.max_budget,
+            require_fanless=args.fanless,
+            electricity_usd_kwh=args.kwh_price,
+            cloud_monthly_usd=args.cloud_monthly,
+        )
+        catalog = load_catalog(args.catalog)
+    except (ValueError, FileNotFoundError, OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        print(f"Hata: {exc}", file=sys.stderr)
+        return 2
     if args.json:
         print(json.dumps(build_report(workload, catalog), ensure_ascii=False, indent=2))
         return 0
@@ -292,7 +302,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         dev = item.device
         be_str = f"{item.breakeven_months:.1f} ay" if item.breakeven_months is not None else "Yok"
         print(
-            f"{idx:>2}  {dev.name:38} {dev.memory_gb:>4.0f}GB {dev.tops_int8:>6.0f} "
+            f"{idx:>2}  {dev.name[:38]:38} {dev.memory_gb:>4g}GB {dev.tops_int8:>6.0f} "
             f"{dev.tdp_watts:>4}W ${dev.price_usd:>8,.0f} ${item.edge_36m_tco_usd:>9,.2f} "
             f"${item.savings_36m_usd:>9,.2f} {be_str:>9} %{item.margin_score:>4.1f}"
         )

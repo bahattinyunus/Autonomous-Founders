@@ -7,7 +7,9 @@ LABEL org.opencontainers.image.title="Edge-Sentinel" \
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    LOG_LEVEL=INFO
+    LOG_LEVEL=INFO \
+    YOLO_CONFIG_DIR=/tmp/ultralytics \
+    MPLCONFIGDIR=/tmp/matplotlib
 
 RUN groupadd --system --gid 10001 founder \
     && useradd --system --uid 10001 --gid founder --create-home --home-dir /home/founder --shell /usr/sbin/nologin founder

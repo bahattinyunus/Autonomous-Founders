@@ -81,8 +81,9 @@ def load_opportunities(path: str | Path) -> list[Opportunity]:
     for item in items:
         scores = item["scores"]
         for key in WEIGHTS:
-            if not 1 <= scores.get(key, 0) <= 5:
-                raise ValueError(f"{item['name']}: '{key}' puanı 1-5 arasında olmalı")
+            val = scores.get(key, 0)
+            if isinstance(val, bool) or not isinstance(val, int) or not (1 <= val <= 5):
+                raise ValueError(f"{item['name']}: '{key}' puanı 1-5 arasında tam sayı olmalı")
         result.append(
             Opportunity(
                 item["name"],
@@ -118,13 +119,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("file", nargs="?", default=str(Path(__file__).parent / "opportunities.json"))
     parser.add_argument("--sector", help="Yalnızca bu sektörü listele")
     parser.add_argument("--min-score", type=float, default=None, help="Minimum skor filtresi")
-    parser.add_argument("--json", action="store_true", help="Sonucu JSON olarak yaz")
-    parser.add_argument("--markdown", action="store_true", help="Sonucu Markdown tablosu olarak yaz")
+    output_group = parser.add_mutually_exclusive_group()
+    output_group.add_argument("--json", action="store_true", help="Sonucu JSON olarak yaz")
+    output_group.add_argument("--markdown", action="store_true", help="Sonucu Markdown tablosu olarak yaz")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(errors="replace")
 
-    ranked = rank(load_opportunities(args.file), args.sector)
+    try:
+        ranked = rank(load_opportunities(args.file), args.sector)
+    except (FileNotFoundError, OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        print(f"Hata: {exc}", file=sys.stderr)
+        return 2
     if args.min_score is not None:
         ranked = [o for o in ranked if o.score >= args.min_score]
     if args.json:
@@ -135,6 +143,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "score": o.score,
                 "verdict": o.verdict,
                 "weakest": o.weakest_criterion,
+                "action_hint": o.action_hint,
+                "note": o.note,
                 **o.scores,
             }
             for o in ranked
@@ -148,7 +158,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"{'#':>2}  {'Fırsat':44} {'Sektör':14} {header}  {'Skor':>5}  Karar")
     for i, o in enumerate(ranked, 1):
         cells = "  ".join(f"{o.scores[k]:>7}" for k in WEIGHTS)
-        print(f"{i:>2}  {o.name:44} {o.sector:14} {cells}  {o.score:>5}  {o.verdict}")
+        print(f"{i:>2}  {o.name[:44]:44} {o.sector[:14]:14} {cells}  {o.score:>5}  {o.verdict}")
     return 0
 
 

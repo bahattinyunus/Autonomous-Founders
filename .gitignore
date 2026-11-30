@@ -43,5 +43,14 @@ models/*.engine
 !.env.example
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.coverage
 venv/
 .venv/
+
+# Generated runtime / air-gap artifacts
+dist-airgap/
+*.tar
+*.jsonl
+q_table.json
+double_q.json

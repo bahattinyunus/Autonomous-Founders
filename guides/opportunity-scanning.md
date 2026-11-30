@@ -98,31 +98,37 @@ birebir uyumlu aşağıdaki 5 kriter üzerinden **1 ile 5 arasında** puanlayın
 | **`budget`** | **Bütçe ve Ödeme Gücü** | Müşteri hibe/teşvik çıkmadan harcama yapmıyor, kayıp faturada görünmüyor. *Örnek: Küçük atölyede Ar-Ge merakıyla istenen görüntü işleme.* | Bütçe var ancak genel merkez onayı için 3-6 aylık bütçe dönemi beklenmeli. *Örnek: Yıllık yatırım planına girmesi gereken orta ölçekli hat revizyonu.* | Kayıp aylık faturada (elektrik, hurda, SLA cezası) net görünüyor; fabrika/IT müdürünün imza yetkisi içinde. *Örnek: Ayda 450.000 TL hurda çıkaran otomotiv yan sanayi tesisi.* |
 | **`edge_fit`** | **Edge / Yerel Mimari Uyumu** | Gecikme veya gizlilik kısıtı yok; standart bir SaaS formu veya bulut API'si işi çözüyor. *Örnek: Bayi sipariş ve teklif takip portalı.* | Yerelde çalışması bant genişliği açısından avantajlı ama zorunlu değil; hibrit yapı yeterli. *Örnek: Gün sonu toplu aktarılan üretim özet panoları.* | Milisaniyelik tepki şart, internet kesintisi kabul edilemez veya dış ağa veri çıkışı regülasyonla kesin yasak. *Örnek: Air-gapped savunma alt yüklenicisinde yerel log analizi.* |
 | **`access`** | **Sahaya, Veriye ve Karar Vericiye Erişim** | Karar vericiye ulaşılamıyor, tesise girmek için aylarca ihale bürokrasisi var, veri verilmiyor. *Örnek: Yalnızca kapalı şartnameyle alım yapan kurum.* | Teknik ekip işbirliğine açık ve örnek veri paylaşıyor, ancak saha kurulumu için ek izin gerekiyor. *Örnek: Bakım şefinin desteklediği fakat IT onayının 3 hafta sürdüğü tesis.* | Operasyon/fabrika müdürüyle doğrudan iletişim var; mevcut RTSP/log kaynağına 48 saat içinde kutu bağlama izni veriliyor. *Örnek: OSB'de "Pazartesi gelin hatta deneyelim" diyen fabrika.* |
-| **`competition`** | **Rekabet Avantajı (Boş Alan)** | Pazarda ucuz, tak-çalıştır rakipler yerleşik; müşteri mevcut çözümden memnun. *Örnek: Standart otopark plaka tanıma veya kartlı geçiş sistemi.* | Sektörde rakipler var ancak fahiş yıllık lisanslar veya hantal entegrasyon nedeniyle müşteri şikayetçi. *Örnek: Yıllık 80.000 EUR lisans isteyen yabancı MES modülü.* | Bulut tabanlı rakipler gizlilik/gecikme engeli yüzünden tesise giremiyor; mevcut çözüm hala insan gözü veya Excel. *Örnek: Özel alaşım yüzeyindeki mikro çatlağı uçta anlık yakalama.* |
+| **`competition`** | **Rekabet Yoğunluğu (Negatif Ağırlık: −%10)** | **1 Puan (Boş Alan / Yüksek Avantaj):** Bulut rakipleri gizlilik/gecikme yüzünden giremiyor; mevcut çözüm hala insan gözü veya Excel. | **3 Puan (Orta / Pahalı Rakipler):** Sektörde rakipler var ancak fahiş lisans veya hantal entegrasyon nedeniyle şikayet var. | **5 Puan (Kalabalık Pazar / Düşük Avantaj):** Pazarda ucuz, tak-çalıştır rakipler yerleşik; müşteri memnun (negatif ağırlık skoru düşürür). |
 
 ### Puanlama İş Akışı ve Karar Eşikleri (`opportunity_scanner.py`)
 
-Saha ziyareti sonrasında notlarınızı `../scripts/opportunity_scanner.py` aracındaki
-`pain`, `budget`, `edge_fit`, `access`, `competition` anahtarlarıyla değerlendirin:
+Saha ziyareti sonrasında notlarınızı [`scripts/opportunity_scanner.py`](../scripts/opportunity_scanner.py) aracındaki
+`pain`, `budget`, `edge_fit`, `access`, `competition` anahtarlarıyla değerlendirin (`competition` puanı yükseldikçe toplam skor düşer):
 
 ```json
-{
-  "name": "OSB Pres Hatti Kalip Koruma ve Yuzey Kontrolu",
-  "pain": 5,
-  "budget": 4,
-  "edge_fit": 5,
-  "access": 5,
-  "competition": 4
-}
+[
+  {
+    "name": "OSB Pres Hattı Kalıp Koruma ve Yüzey Kontrolü",
+    "sector": "Üretim",
+    "scores": {
+      "pain": 5,
+      "budget": 4,
+      "edge_fit": 5,
+      "access": 5,
+      "competition": 2
+    },
+    "note": "Pres hattında kalıp hasarı ve İSG ihlali birlikte yaşanıyor."
+  }
+]
 ```
 
-1. **Kesin Eleme Filtresi:** `pain < 3` veya `budget < 3` ise toplam puan yüksek olsa
+1. **Kurucu Saha Filtresi (Editoryal Kural):** `pain < 3` veya `budget < 3` ise toplam puan yüksek olsa
    bile projeyi dondurun. Acısı veya bütçesi olmayan müşteriye özel mühendislik yapılmaz.
-2. **Hemen PoC Teklifi (Skor >= 75 / 100):** 48 saat içinde kapsamı dondurulmuş
+2. **PoC'ye Değer (Skor >= 70 / 100):** 48 saat içinde kapsamı dondurulmuş
    10-14 günlük PoC mutabakat tutanağını karar vericiye iletin.
-3. **Hedefli Doğrulama (Skor 55 - 74 / 100):** Eksik kalan kriteri (`access` veya
+3. **Sahada Doğrula / Pivot (Skor 50 - 69.9 / 100):** Eksik kalan kriteri (`access` veya
    `budget`) netleştirmek için kod yazmadan önce 20 dakikalık ek görüşme yapın.
-4. **Arşive Kaldır (Skor < 55 / 100):** Takip notu düşüp bir sonraki tesise geçin.
+4. **Ele / Arşive Kaldır (Skor < 50 / 100):** Takip notu düşüp bir sonraki tesise geçin.
 
 ---
 

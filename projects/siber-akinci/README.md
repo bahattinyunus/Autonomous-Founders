@@ -27,12 +27,14 @@ Desteklenen formatlar: OpenSSH syslog satırları ve Common/Combined Log Format 
 
 ## Kullanım
 ```bash
-python agent.py                                         # samples/sample_logs.txt
+cd projects/siber-akinci
+
+python agent.py                                               # samples/sample_logs.txt
 python agent.py /var/log/auth.log --threshold 5 --window 60
-python agent.py access.log --json --fail-on high        # CI/cron için: bulgu varsa çıkış kodu 1
-python agent.py access.log --cef                        # SIEM entegrasyonu için ArcSight CEF çıktısı
-python agent.py access.log --firewall iptables          # iptables / ufw / nftables / fail2ban kuralları üret
-python agent.py access.log --llm                        # bulguları yerel LLM'e özetlet
+python agent.py samples/sample_logs.txt --json --fail-on high # CI/cron için: bulgu varsa çıkış kodu 1
+python agent.py samples/sample_logs.txt --cef                 # SIEM entegrasyonu için ArcSight CEF çıktısı
+python agent.py samples/sample_logs.txt --firewall iptables   # iptables / ufw / nftables / fail2ban kuralları üret
+python agent.py samples/sample_logs.txt --llm                 # bulguları yerel LLM'e özetlet
 ```
 
 Canlı log akışı (`follow_lines`) kullanımı:

@@ -1,0 +1,16 @@
+.git
+.github
+.pytest_cache
+.ruff_cache
+__pycache__
+*.pyc
+assets
+guides
+manifesto
+tests
+dist-airgap
+*.tar
+*.jsonl
+.venv
+venv
+README.md

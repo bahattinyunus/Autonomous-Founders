@@ -15,6 +15,7 @@ WORKDIR /app
 
 COPY --chown=founder:founder projects/q-optimize/requirements.txt ./requirements.txt
 COPY --chown=founder:founder projects/q-optimize/optimizer.py ./optimizer.py
+COPY --chown=founder:founder projects/q-optimize/samples ./samples
 
 USER founder
 

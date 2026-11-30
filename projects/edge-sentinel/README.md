@@ -3,7 +3,7 @@
 # Edge-Sentinel: Otonom Endüstriyel İş Güvenliği Ağı
 
 ## Proje Vizyonu
-Fabrika sahalarında iş güvenliğini (ISG) milisaniyelik tepki süreleriyle, internet bağımsız ve KVKK uyumlu şekilde sağlamak.
+Fabrika sahalarında iş güvenliğini (İSG) milisaniyelik tepki süreleriyle, internet bağımsız ve KVKK uyumlu şekilde sağlamak.
 
 ## Mimari
 - **Donanım:** NVIDIA Jetson Orin / Nano veya benzeri Edge cihazlar.
@@ -15,6 +15,8 @@ Fabrika sahalarında iş güvenliğini (ISG) milisaniyelik tepki süreleriyle, i
 
 ## Kullanım
 ```bash
+cd projects/edge-sentinel
+
 # Simülasyon (ek paket gerekmez)
 python main.py --frames 100 --seed 1 --zones zones.example.json
 

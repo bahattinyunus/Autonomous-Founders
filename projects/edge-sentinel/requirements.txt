@@ -1,4 +1,4 @@
 # Simülasyon modu yalnızca standart kütüphaneyi kullanır.
 # Gerçek kamera + YOLO modu için:
-opencv-python>=4.8.0
+opencv-python-headless>=4.8.0
 ultralytics>=8.0.0
