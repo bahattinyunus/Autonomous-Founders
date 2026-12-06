@@ -610,3 +610,7 @@ Katkı adımları:
 *Autonomous-Founders — Zeka uçta başlar, irade kurucuda biter.*
 
 </div>
+
+<p align="center">
+  <sub>Design by <strong>Arat Dynamics</strong></sub>
+</p>
